@@ -1,6 +1,8 @@
 import uuid
 
+from decimal import Decimal
 from django.conf import settings
+from django.core.validators import MinValueValidator, MaxValueValidator
 from django.db import models
 from django.db.models.signals import post_save
 from django.dispatch import receiver
@@ -11,6 +13,7 @@ from django.utils.translation import gettext_lazy as _
 from django.utils import timezone
 
 # Create your models here.
+
 
 class CustomUserManager(BaseUserManager):
     use_in_migrations = True
@@ -106,6 +109,10 @@ class Course(models.Model):
     duration = models.CharField(max_length=80, blank=True)
     level = models.CharField(max_length=80, blank=True)
     price = models.DecimalField(max_digits=8, decimal_places=2, blank=True, null=True)
+    discount_percentage = models.PositiveIntegerField(
+        default=0,
+        validators=[MinValueValidator(0), MaxValueValidator(100)]
+    )
     image = models.ImageField(upload_to='courses/', blank=True, null=True)
     is_active = models.BooleanField(default=True)
     created_at = models.DateTimeField(auto_now_add=True)
@@ -126,6 +133,22 @@ class Course(models.Model):
                 counter += 1
             self.slug = slug
         super().save(*args, **kwargs)
+
+    @property
+    def discount_amount(self):
+        if not self.price or not self.discount_percentage:
+            return Decimal('0.00')
+        amount = (self.price * Decimal(self.discount_percentage)) / Decimal('100')
+        return amount.quantize(Decimal('0.01'))
+
+    @property
+    def discounted_price(self):
+        if not self.price:
+            return Decimal('0.00')
+        if not self.discount_percentage:
+            return self.price
+        discount = self.discount_amount
+        return max(Decimal('0.00'), self.price - discount)
 
     def __str__(self):
         return self.title

@@ -84,10 +84,11 @@ class ArticleAdmin(admin.ModelAdmin):
 
 @admin.register(Course)
 class CourseAdmin(admin.ModelAdmin):
-    list_display = ('title', 'category', 'instructor', 'level', 'is_active', 'created_at')
+    list_display = ('title', 'category', 'instructor', 'price', 'discount_percentage', 'level', 'is_active', 'created_at')
     list_filter = ('category', 'level', 'is_active')
     search_fields = ('title', 'category', 'instructor', 'short_description', 'description')
     readonly_fields = ('created_at', 'updated_at')
+    fields = ('title', 'slug', 'category', 'short_description', 'description', 'instructor', 'duration', 'level', 'price', 'discount_percentage', 'image', 'is_active', 'created_at', 'updated_at')
 
 @admin.register(CourseEnrollment)
 class CourseEnrollmentAdmin(admin.ModelAdmin):

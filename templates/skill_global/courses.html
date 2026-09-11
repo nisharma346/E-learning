@@ -102,7 +102,10 @@
 <section class="pt-2 courses-hero-section bg-light">
     <div class="row justify-content-center mb-5">
         <div class="col-lg-6">
-            <form method="GET">
+            <form method="GET" action="{% url 'courses' %}">
+                {% if selected_category %}
+                <input type="hidden" name="category" value="{{ selected_category }}">
+                {% endif %}
                 <div class="input-group shadow-sm">
                     <span class="input-group-text bg-white border-end-0">
                         <i class="bi bi-search"></i>
@@ -121,24 +124,28 @@
     <div class="course-filter-section">
         <div class="category-filter-scroll">
             <div class="category-filter-wrap">
-                <button type="button" class="btn category-filter-btn active" data-filter="all">All</button>
-                <button type="button" class="btn category-filter-btn" data-filter="programming">Programming</button>
-                <button type="button" class="btn category-filter-btn" data-filter="web development">Web
-                    Development</button>
-                <button type="button" class="btn category-filter-btn" data-filter="data science">Data
-                    Science</button>
-                <button type="button" class="btn category-filter-btn" data-filter="design">Design</button>
-                <button type="button" class="btn category-filter-btn" data-filter="business">Business</button>
-                <button type="button" class="btn category-filter-btn" data-filter="digital marketing">Digital
-                    Marketing</button>
-                <button type="button" class="btn category-filter-btn" data-filter="artificial intelligence">Artificial
-                    Intelligence</button>
-                <button type="button" class="btn category-filter-btn" data-filter="machine learning">Machine
-                    Learning</button>
-                <button type="button" class="btn category-filter-btn" data-filter="cloud computing">Cloud
-                    Computing</button>
-                <button type="button" class="btn category-filter-btn" data-filter="cyber security">Cyber
-                    Security</button>
+                <a href="{% url 'courses' %}{% if query %}?q={{ query|urlencode }}{% endif %}"
+                    class="btn category-filter-btn {% if not selected_category or selected_category|lower == 'all' %}active{% endif %}">All</a>
+                <a href="{% url 'courses' %}?{% if query %}q={{ query|urlencode }}&{% endif %}category=Programming"
+                    class="btn category-filter-btn {% if selected_category|lower == 'programming' %}active{% endif %}">Programming</a>
+                <a href="{% url 'courses' %}?{% if query %}q={{ query|urlencode }}&{% endif %}category=Web%20Development"
+                    class="btn category-filter-btn {% if selected_category|lower == 'web development' %}active{% endif %}">Web Development</a>
+                <a href="{% url 'courses' %}?{% if query %}q={{ query|urlencode }}&{% endif %}category=Data%20Science"
+                    class="btn category-filter-btn {% if selected_category|lower == 'data science' %}active{% endif %}">Data Science</a>
+                <a href="{% url 'courses' %}?{% if query %}q={{ query|urlencode }}&{% endif %}category=Design"
+                    class="btn category-filter-btn {% if selected_category|lower == 'design' %}active{% endif %}">Design</a>
+                <a href="{% url 'courses' %}?{% if query %}q={{ query|urlencode }}&{% endif %}category=Business"
+                    class="btn category-filter-btn {% if selected_category|lower == 'business' %}active{% endif %}">Business</a>
+                <a href="{% url 'courses' %}?{% if query %}q={{ query|urlencode }}&{% endif %}category=Digital%20Marketing"
+                    class="btn category-filter-btn {% if selected_category|lower == 'digital marketing' %}active{% endif %}">Digital Marketing</a>
+                <a href="{% url 'courses' %}?{% if query %}q={{ query|urlencode }}&{% endif %}category=Artificial%20Intelligence"
+                    class="btn category-filter-btn {% if selected_category|lower == 'artificial intelligence' %}active{% endif %}">Artificial Intelligence</a>
+                <a href="{% url 'courses' %}?{% if query %}q={{ query|urlencode }}&{% endif %}category=Machine%20Learning"
+                    class="btn category-filter-btn {% if selected_category|lower == 'machine learning' %}active{% endif %}">Machine Learning</a>
+                <a href="{% url 'courses' %}?{% if query %}q={{ query|urlencode }}&{% endif %}category=Cloud%20Computing"
+                    class="btn category-filter-btn {% if selected_category|lower == 'cloud computing' %}active{% endif %}">Cloud Computing</a>
+                <a href="{% url 'courses' %}?{% if query %}q={{ query|urlencode }}&{% endif %}category=Cyber%20Security"
+                    class="btn category-filter-btn {% if selected_category|lower == 'cyber security' %}active{% endif %}">Cyber Security</a>
             </div>
         </div>
     </div>
@@ -157,6 +164,9 @@
                         alt="{{ course.title }}">
                     {% endif %}
                     <span class="badge bg-primary position-absolute top-0 start-0 m-3">{{ course.category }}</span>
+                    {% if course.discount_percentage > 0 %}
+                    <span class="badge bg-danger position-absolute top-0 end-0 m-3 fw-bold">{{ course.discount_percentage }}% OFF</span>
+                    {% endif %}
                 </div>
                 <div class="card-body d-flex flex-column p-4">
                     <div class="d-flex justify-content-between align-items-start gap-2 mb-3">
@@ -172,7 +182,18 @@
                             <i class="bi bi-clock me-2"></i>{{ course.duration }}
                         </p>
                         <div class="d-flex justify-content-between align-items-center mt-3">
-                            <span class="fw-bold text-primary">₹{{ course.price }}</span>
+                            {% if course.price %}
+                                {% if course.discount_percentage > 0 %}
+                                <div>
+                                    <span class="fw-bold text-primary fs-5">₹{{ course.discounted_price }}</span>
+                                    <span class="text-muted text-decoration-line-through ms-1 small">₹{{ course.price }}</span>
+                                </div>
+                                {% else %}
+                                <span class="fw-bold text-primary fs-5">₹{{ course.price }}</span>
+                                {% endif %}
+                            {% else %}
+                                <span class="fw-bold text-primary fs-5">Free</span>
+                            {% endif %}
                             <a href="{% url 'course_detail' course.id %}"
                                 class="btn btn-outline-primary btn-sm rounded-pill">View Details</a>
                         </div>
@@ -195,45 +216,4 @@
 {% endblock %}
 
 {% block extra_js %}
-<script>
-    document.addEventListener('DOMContentLoaded', function () {
-        const filterButtons = document.querySelectorAll('.category-filter-btn');
-        const courseItems = document.querySelectorAll('.course-grid-item');
-
-        function normalizeValue(value) {
-            return value.trim().toLowerCase();
-        }
-
-        function filterCourses(filter) {
-            let visibleCount = 0;
-            courseItems.forEach((item) => {
-                const category = normalizeValue(item.dataset.category || '');
-                const matches = filter === 'all' || category === filter;
-                item.style.display = matches ? '' : 'none';
-                if (matches) {
-                    visibleCount += 1;
-                    item.classList.add('fade-in');
-                    window.requestAnimationFrame(() => item.classList.remove('fade-in'));
-                } else {
-                    item.classList.remove('fade-in');
-                }
-            });
-            const messageEl = document.getElementById('no-category-message');
-            if (messageEl) {
-                messageEl.classList.toggle('d-none', visibleCount !== 0);
-            }
-        }
-
-        filterButtons.forEach((button) => {
-            button.addEventListener('click', function () {
-                if (this.classList.contains('active')) return;
-                document.querySelectorAll('.category-filter-btn.active').forEach((activeBtn) => {
-                    activeBtn.classList.remove('active');
-                });
-                this.classList.add('active');
-                filterCourses(normalizeValue(this.dataset.filter || 'all'));
-            });
-        });
-    });
-</script>
 {% endblock %}

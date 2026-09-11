@@ -79,6 +79,12 @@
                                 {% endif %}
                             </span>
                         </div>
+                        {% if course.discount_percentage > 0 %}
+                        <div class="d-flex justify-content-between mb-2 text-danger">
+                            <span class="fw-semibold"><i class="bi bi-percent me-1"></i> Course Discount ({{ course.discount_percentage }}% OFF)</span>
+                            <span class="fw-bold">- ₹{{ course.discount_amount }}</span>
+                        </div>
+                        {% endif %}
                         <div class="d-flex justify-content-between mb-2 text-success d-none" id="discountRow">
                             <span class="fw-semibold"><i class="bi bi-tag-fill me-1"></i> Coupon Discount</span>
                             <span class="fw-bold" id="discountAmountText">- ₹0.00</span>
@@ -87,7 +93,7 @@
                             <span class="fw-semibold fs-5">Total Amount</span>
                             <span class="fw-bold fs-4 text-primary" id="totalAmountText">
                                 {% if course.price %}
-                                ₹{{ course.price }}
+                                ₹{{ course.discounted_price }}
                                 {% else %}
                                 FREE
                                 {% endif %}
@@ -243,7 +249,7 @@
                         <button type="submit"
                             class="btn btn-primary btn-lg rounded-pill w-100 py-3 fw-bold shadow-sm mb-2">
                             {% if course.price and course.price > 0 %}
-                            <i class="bi bi-lock-fill me-2"></i> Proceed to Payment (₹{{ course.price }})
+                            <i class="bi bi-lock-fill me-2"></i> Proceed to Payment (₹{{ course.discounted_price }})
                             {% else %}
                             <i class="bi bi-check-circle me-2"></i> Enroll Now (Free)
                             {% endif %}

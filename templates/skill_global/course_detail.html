@@ -50,6 +50,9 @@
                     <div class="d-flex flex-wrap gap-2 mb-3">
                         <span class="badge bg-primary rounded-pill">{{ course.category }}</span>
                         <span class="badge bg-light text-dark rounded-pill">{{ course.level }}</span>
+                        {% if course.discount_percentage > 0 %}
+                        <span class="badge bg-danger rounded-pill fw-bold">{{ course.discount_percentage }}% OFF</span>
+                        {% endif %}
                     </div>
 
                     <!-- Title and Description -->
@@ -75,7 +78,15 @@
                     <!-- Price and Action Buttons -->
                     <div class="mb-4 pb-4 border-bottom">
                         <p class="text-muted mb-1">Price</p>
+                        {% if course.discount_percentage > 0 %}
+                        <div class="d-flex align-items-baseline gap-2">
+                            <h3 class="fw-bold text-primary mb-0">₹{{ course.discounted_price }}</h3>
+                            <span class="text-muted text-decoration-line-through fs-5">₹{{ course.price }}</span>
+                            <span class="badge bg-danger rounded-pill ms-2">{{ course.discount_percentage }}% OFF</span>
+                        </div>
+                        {% else %}
                         <h3 class="fw-bold text-primary mb-0">₹{{ course.price }}</h3>
+                        {% endif %}
                     </div>
 
                     <div class="d-flex flex-wrap gap-2">
@@ -137,12 +148,19 @@
                             <p class="badge bg-light text-dark rounded-pill d-inline-block mb-2"
                                 style="width: fit-content;">{{ related_course.level }}</p>
                             {% endif %}
-
+                            
                             <p class="text-muted small mb-3 flex-grow-1">{{ related_course.short_description }}</p>
 
                             <div class="d-flex justify-content-between align-items-center">
                                 {% if related_course.price %}
-                                <span class="fw-bold text-primary">₹{{ related_course.price }}</span>
+                                    {% if related_course.discount_percentage > 0 %}
+                                    <div>
+                                        <span class="fw-bold text-primary">₹{{ related_course.discounted_price }}</span>
+                                        <span class="text-muted text-decoration-line-through ms-1 small">₹{{ related_course.price }}</span>
+                                    </div>
+                                    {% else %}
+                                    <span class="fw-bold text-primary">₹{{ related_course.price }}</span>
+                                    {% endif %}
                                 {% endif %}
                                 <a href="{% url 'course_detail' related_course.id %}"
                                     class="btn btn-outline-primary btn-sm rounded-pill">

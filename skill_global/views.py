@@ -69,7 +69,7 @@ def apply_coupon(request):
     if course_id:
         course = Course.objects.filter(id=course_id).first()
 
-    original_amount = float(course.price) if (course and course.price) else 0.0
+    original_amount = float(course.discounted_price) if (course and course.price) else 0.0
 
     coupon = Coupon.objects.filter(code=code).first()
     if not coupon:
@@ -133,7 +133,8 @@ def testimonials(request):
 from django.db.models import Q
 
 def courses(request):
-    query = request.GET.get('q', '')
+    query = request.GET.get('q', '').strip()
+    selected_category = request.GET.get('category', '').strip()
 
     courses = Course.objects.filter(is_active=True)
 
@@ -144,11 +145,15 @@ def courses(request):
             Q(instructor__icontains=query)
         )
 
+    if selected_category and selected_category.lower() != 'all':
+        courses = courses.filter(category__iexact=selected_category)
+
     context = {
         'page_title': 'Courses',
         'page_description': 'Browse premium courses designed to help you build career-ready skills.',
         'courses': courses,
         'query': query,
+        'selected_category': selected_category,
     }
 
     return render(request, 'skill_global/courses.html', context)
@@ -291,7 +296,7 @@ def course_enroll(request, slug):
 
         coupon_code = request.POST.get('coupon_code', '').strip().upper()
         applied_coupon = None
-        orig_amount = float(course.price or 0)
+        orig_amount = float(course.discounted_price or 0)
         disc_amount = 0.0
         final_amount = orig_amount
 
@@ -339,7 +344,7 @@ def course_enroll(request, slug):
         enrollment.address = address
         enrollment.save()
         
-        print(f"Amount: ₹{final_amount}")
+        print(f"Amount: INR {final_amount}")
         print("="*60 + "\n")
 
         try:

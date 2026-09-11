@@ -1,4 +1,4 @@
-﻿{% extends 'base.html' %}
+{% extends 'base.html' %}
 {% load static %}
 
 {% block title %}Skill Global | Learn Without Limits{% endblock %}
@@ -194,6 +194,11 @@
                             {{ course.category }}
                         </span>
                         {% endif %}
+                        {% if course.discount_percentage > 0 %}
+                        <span class="badge bg-danger position-absolute top-0 end-0 m-3 fw-bold">
+                            {{ course.discount_percentage }}% OFF
+                        </span>
+                        {% endif %}
                     </div>
 
                     <div class="course-body d-flex flex-column">
@@ -222,7 +227,12 @@
                         <div class="course-footer mt-auto">
                             <h5 class="course-price">
                                 {% if course.price %}
-                                ₹{{ course.price }}
+                                    {% if course.discount_percentage > 0 %}
+                                    <span class="fw-bold text-primary fs-5">₹{{ course.discounted_price }}</span>
+                                    <span class="text-muted text-decoration-line-through ms-1 small">₹{{ course.price }}</span>
+                                    {% else %}
+                                    ₹{{ course.price }}
+                                    {% endif %}
                                 {% else %}
                                 Free
                                 {% endif %}
