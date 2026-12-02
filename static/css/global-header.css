@@ -16,6 +16,11 @@ body {
     z-index: 1;
 }
 
+.global-header-banner--contact {
+    margin-bottom: 0;
+    box-shadow: none;
+}
+
 .global-header-banner::before,
 .global-header-banner::after {
     content: '';

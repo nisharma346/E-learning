@@ -1,4 +1,5 @@
-<section class="global-header-banner" aria-label="Page banner">
+<section class="global-header-banner{% if request.resolver_match.url_name == 'contact' %} global-header-banner--contact{% endif %}"
+    aria-label="Page banner">
     <div class="global-header-backdrop"></div>
     <div class="container h-100">
         <div class="row h-100 align-items-center">

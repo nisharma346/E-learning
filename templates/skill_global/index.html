@@ -60,7 +60,7 @@
             </div>
 
             <div class="recognition-right">
-                <a href="#" class="recognition-btn">Read Our Story <i class="bi bi-arrow-right"></i></a>
+                <a href="{% url 'about' %}" class="recognition-btn">Read Our Story <i class="bi bi-arrow-right"></i></a>
             </div>
         </div>
     </div>
@@ -289,7 +289,7 @@
             courseItems.forEach((item) => {
                 const category = normalizeValue(item.dataset.category || '');
                 const matches = filter === 'all' || category === filter;
-                item.style.display = matches ? '' : 'none';
+                item.classList.toggle('d-none', !matches);
                 if (matches) {
                     visibleCount += 1;
                     item.classList.add('fade-in');
@@ -422,10 +422,10 @@
                         <div class="article-card-meta">
                             <span><i class="bi bi-person"></i> {{ article.author|default:'Skill Global Team'}}
                             </span>
-                            <span><i class="bi bi-clock"></i> {{ article.content|wordcount|add:'0' }} min
+                            <span><i class="bi bi-clock"></i> {{ article.reading_time|default:article.read_time|default:5 }} min
                                 read</span>
                         </div>
-                        <a href="{% url 'articles' %}" class="btn btn-primary article-card-btn">Read More</a>
+                        <a href="{% if article.slug %}{% url 'article_detail' article.slug %}{% else %}{% url 'articles' %}{% endif %}" class="btn btn-primary article-card-btn">Read More</a>
                     </div>
                 </div>
             </div>
@@ -501,9 +501,8 @@
 </section>
 <section class="cta-section">
     <div class="container">
-
         <div class="cta-content">
-
+            <span class="cta-eyebrow">GET STARTED TODAY</span>
             <h2>Begin Your Professional Transformation</h2>
 
             <p>
@@ -513,20 +512,16 @@
             </p>
 
             <div class="cta-buttons">
-
                 <a href="{% url 'register' %}" class="btn-primary-cta">
                     Register Now
-                    <i class="fas fa-arrow-right ms-2"></i>
+                    <i class="bi bi-arrow-right ms-2"></i>
                 </a>
 
                 <a href="{% url 'courses' %}" class="btn-outline-cta">
                     Browse Courses
                 </a>
-
             </div>
-
         </div>
-
     </div>
 </section>
 

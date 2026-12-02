@@ -38,7 +38,7 @@
                         <div class="col-md-6">
                             <label class="form-label">Full Name</label>
                             <input type="text" name="full_name" class="form-control"
-                                value="{{ user.get_full_name|default:user.username }}">
+                                value="{{ user.full_name|default:user.get_full_name|default:'' }}">
                         </div>
                         <div class="col-md-6">
                             <label class="form-label">Email</label>

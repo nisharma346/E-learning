@@ -44,8 +44,8 @@
                 <div>
                     <h3 class="fw-bold text-primary mb-1">SKILL GLOBAL</h3>
                     <p class="text-muted mb-0 small">Integrating talent, thought and action.</p>
-                    <p class="text-muted mb-0 small">Hyderabad, Telangana, India</p>
-                    <p class="text-muted mb-0 small">Email: support@skillglobal.com | Phone: +91 98765 43210</p>
+                    <p class="text-muted mb-0 small">{{ contact_information.office_address|default:"Office address not provided."|linebreaksbr }}</p>
+                    <p class="text-muted mb-0 small">Email: {{ contact_information.email|default:"Not provided" }} | Phone: {{ contact_information.phone_number|default:"Not provided" }}</p>
                 </div>
                 <div class="text-md-end">
                     <span class="badge bg-success bg-opacity-10 text-success fs-6 rounded-pill px-3 py-2 fw-semibold mb-2">

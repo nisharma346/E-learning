@@ -10,7 +10,7 @@
             <!-- Left Column: Course Details -->
             <div class="col-lg-5">
                 <div class="card border-0 shadow-sm rounded-4 p-4 bg-white">
-                    <h5 class="fw-semibold mb-4">Course Summary</h5>
+                    <h5 class="fw-semibold mb-4">{{ enrollment_settings.summary_heading|default:"Course Summary" }}</h5>
                     <div class="mb-4 rounded-4 overflow-hidden" style="background: #F8F9FA;">
                         {% if course.image %}
                         <img src="{{ course.image.url }}" alt="{{ course.title }}" class="img-fluid w-100"
@@ -107,15 +107,17 @@
             <div class="col-lg-7">
                 <div class="card border-0 shadow-sm rounded-4 p-4 p-md-5 bg-white h-100">
                     <div class="d-flex align-items-center gap-2 mb-3">
-                        <span class="badge bg-primary bg-opacity-10 text-primary rounded-pill px-3 py-2">Secure
-                            Enrollment</span>
-                        <span class="badge bg-success bg-opacity-10 text-success rounded-pill px-3 py-2">Razorpay
-                            Verified</span>
+                        {% if enrollment_settings.primary_badge %}
+                        <span class="badge bg-primary bg-opacity-10 text-primary rounded-pill px-3 py-2">{{ enrollment_settings.primary_badge }}</span>
+                        {% endif %}
+                        {% if enrollment_settings.secondary_badge %}
+                        <span class="badge bg-success bg-opacity-10 text-success rounded-pill px-3 py-2">{{ enrollment_settings.secondary_badge }}</span>
+                        {% endif %}
                     </div>
 
-                    <h3 class="fw-bold mb-3">Enroll in {{ course.title }}</h3>
+                    <h3 class="fw-bold mb-3">{{ enrollment_settings.heading_prefix|default:"Enroll in" }} {{ course.title }}</h3>
                     <p class="text-muted mb-4">
-                        Complete your student details below and proceed to secure payment.
+                        {{ enrollment_settings.subtitle|default:"Complete your student details below and proceed to secure payment." }}
                     </p>
 
                     {% if error %}
@@ -124,13 +126,28 @@
                         <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
                     </div>
                     {% endif %}
+                    <div id="enrollmentErrorBox" class="alert alert-danger rounded-4 mb-4 d-none" role="alert">
+                        <div class="fw-semibold mb-1"><i class="bi bi-exclamation-triangle-fill me-1"></i> Payment Initialization Failed</div>
+                        <div id="enrollmentErrorText" class="small mb-0"></div>
+                        <div id="enrollmentTestFallbackWrap" class="mt-3 d-none">
+                            <a href="#" id="enrollmentTestFallbackLink" class="btn btn-sm btn-primary rounded-pill px-3 fw-semibold">
+                                <i class="bi bi-lightning-charge-fill text-warning me-1"></i> Continue with Test Payment (Instant Confirm)
+                            </a>
+                        </div>
+                    </div>
 
+                    {% if not enrollment_open %}
+                    <div class="alert alert-warning rounded-4 p-4 mb-0 border-0">
+                        <h5 class="fw-bold mb-2"><i class="bi bi-pause-circle me-2"></i>Enrollment Unavailable</h5>
+                        <p class="mb-3">{{ enrollment_settings.enrollment_closed_message|default:"Course enrollments are currently closed." }}</p>
+                        <a href="{% url 'courses' %}" class="btn btn-primary rounded-pill px-4">Browse Other Courses</a>
+                    </div>
+                    {% else %}
                     <form method="POST" id="enrollmentForm">
                         {% csrf_token %}
 
                         <div class="card border-1 bg-light rounded-4 p-4 mb-4">
-                            <h6 class="fw-semibold mb-3"><i class="bi bi-person-check text-primary me-2"></i>Student
-                                Details</h6>
+                            <h6 class="fw-semibold mb-3"><i class="bi bi-person-check text-primary me-2"></i>{{ enrollment_settings.student_details_heading|default:"Student Details" }}</h6>
                             <div class="row g-3">
                                 <div class="col-md-6">
                                     <label class="form-label fw-semibold small">Full Name <span
@@ -151,49 +168,57 @@
                                         value="{{ user_phone }}" pattern="[0-9]{10}" maxlength="10" required>
                                     <input type="hidden" name="phone" value="{{ user_phone }}">
                                 </div>
+                                {% if enrollment_settings.show_dob_field %}
                                 <div class="col-md-6">
                                     <label class="form-label fw-semibold small">Date of Birth <span
                                             class="text-danger">*</span></label>
                                     <input type="date" class="form-control rounded-pill px-3" name="detail_dob"
-                                        required>
+                                        value="{{ enrollment.date_of_birth|date:'Y-m-d'|default:'' }}" required>
                                 </div>
+                                {% endif %}
+                                {% if enrollment_settings.show_branch_field %}
                                 <div class="col-md-6">
                                     <label class="form-label fw-semibold small">Branch <span
                                             class="text-danger">*</span></label>
                                     <select class="form-select rounded-pill px-3" name="detail_branch" required>
                                         <option value="">Select Branch</option>
-                                        <option value="Computer Science">Computer Science</option>
-                                        <option value="Electronics">Electronics</option>
-                                        <option value="Mechanical">Mechanical</option>
-                                        <option value="Civil">Civil</option>
-                                        <option value="Electrical">Electrical</option>
-                                        <option value="Others">Others</option>
+                                        {% for branch_item in branches %}
+                                        <option value="{{ branch_item.name }}" {% if enrollment.branch == branch_item.name %}selected{% endif %}>{{ branch_item.name }}</option>
+                                        {% endfor %}
                                     </select>
                                 </div>
+                                {% endif %}
+                                {% if enrollment_settings.show_specialization_field %}
                                 <div class="col-md-6">
                                     <label class="form-label fw-semibold small">Specialization <span
                                             class="text-danger">*</span></label>
                                     <input type="text" class="form-control rounded-pill px-3"
-                                        name="detail_specialization" placeholder="e.g. AI / Web Dev / Data Science"
+                                        name="detail_specialization"
+                                        value="{{ enrollment.specialization|default:'' }}"
+                                        placeholder="{{ enrollment_settings.specialization_placeholder|default:'e.g. AI / Web Dev / Data Science' }}"
                                         required>
                                 </div>
+                                {% endif %}
+                                {% if enrollment_settings.show_address_field %}
                                 <div class="col-12">
                                     <label class="form-label fw-semibold small">Complete Address <span
                                             class="text-danger">*</span></label>
                                     <textarea class="form-control rounded-4 px-3" name="detail_address" rows="2"
-                                        placeholder="Enter house no, street, city, state and pincode"
-                                        required></textarea>
+                                        placeholder="{{ enrollment_settings.address_placeholder|default:'Enter house no, street, city, state and pincode' }}"
+                                        required>{{ enrollment.address|default:'' }}</textarea>
                                 </div>
+                                {% endif %}
                             </div>
                         </div>
 
-                        {% if course.price and course.price > 0 %}
+                        {% if enrollment_settings.enable_coupon_code and course.price and course.price > 0 %}
                         <div class="mb-3">
-                            <label class="form-label fw-semibold small">Apply Promo / Coupon Code</label>
+                            <label class="form-label fw-semibold small">{{ enrollment_settings.coupon_label|default:"Apply Promo / Coupon Code" }}</label>
                             <div class="input-group">
                                 <input type="text"
                                     class="form-control rounded-start-pill ps-3 text-uppercase fw-semibold"
-                                    id="couponCode" name="coupon_code" placeholder="e.g. WELCOME10, SAVE500">
+                                    id="couponCode" name="coupon_code"
+                                    placeholder="{{ enrollment_settings.coupon_placeholder|default:'e.g. WELCOME10, SAVE500' }}">
                                 <button class="btn btn-dark rounded-end-pill px-4 fw-semibold" type="button"
                                     id="applyCouponBtn">Apply Code</button>
                             </div>
@@ -202,37 +227,53 @@
                         {% endif %}
 
                         {% if course.price and course.price > 0 %}
+                        {% if enabled_payment_methods %}
                         <div class="mb-4">
                             <label class="form-label fw-semibold small">Select Payment Option</label>
                             <div class="row g-2">
+                                {% if enrollment_settings.enable_upi %}
                                 <div class="col-md-4">
                                     <label class="border rounded-4 p-2 px-3 d-flex align-items-center gap-2 w-100"
                                         style="cursor: pointer;">
-                                        <input type="radio" name="payment_method" value="UPI" checked
+                                        <input type="radio" name="payment_method" value="UPI"
+                                            {% if enabled_payment_methods.0 == 'UPI' %}checked{% endif %}
                                             class="form-check-input">
                                         <span class="small fw-semibold"><i class="bi bi-qr-code text-primary me-1"></i>
                                             UPI / GPay / PhonePe</span>
                                     </label>
                                 </div>
+                                {% endif %}
+                                {% if enrollment_settings.enable_card %}
                                 <div class="col-md-4">
                                     <label class="border rounded-4 p-2 px-3 d-flex align-items-center gap-2 w-100"
                                         style="cursor: pointer;">
-                                        <input type="radio" name="payment_method" value="Card" class="form-check-input">
+                                        <input type="radio" name="payment_method" value="Card"
+                                            {% if enabled_payment_methods.0 == 'Card' %}checked{% endif %}
+                                            class="form-check-input">
                                         <span class="small fw-semibold"><i
                                                 class="bi bi-credit-card text-success me-1"></i> Card</span>
                                     </label>
                                 </div>
+                                {% endif %}
+                                {% if enrollment_settings.enable_net_banking %}
                                 <div class="col-md-4">
                                     <label class="border rounded-4 p-2 px-3 d-flex align-items-center gap-2 w-100"
                                         style="cursor: pointer;">
                                         <input type="radio" name="payment_method" value="Net Banking"
+                                            {% if enabled_payment_methods.0 == 'Net Banking' %}checked{% endif %}
                                             class="form-check-input">
                                         <span class="small fw-semibold"><i class="bi bi-bank text-info me-1"></i> Net
                                             Banking</span>
                                     </label>
                                 </div>
+                                {% endif %}
                             </div>
                         </div>
+                        {% else %}
+                        <div class="alert alert-warning rounded-4 mb-4">
+                            No payment methods are currently active. Please contact support.
+                        </div>
+                        {% endif %}
                         {% else %}
                         <input type="hidden" name="payment_method" value="UPI">
                         {% endif %}
@@ -241,21 +282,32 @@
                             <input class="form-check-input" type="checkbox" name="agree_terms" id="agree_terms"
                                 value="on" required>
                             <label class="form-check-label small text-muted" for="agree_terms">
-                                I agree to the <a href="#" class="text-decoration-none">Terms & Conditions</a> and <a
-                                    href="#" class="text-decoration-none">Refund Policy</a>.
+                                I agree to the
+                                {% if enrollment_settings.terms_url and enrollment_settings.terms_url != '#' %}
+                                <a href="{{ enrollment_settings.terms_url }}" target="_blank" rel="noopener" class="text-decoration-none">Terms &amp; Conditions</a>
+                                {% else %}
+                                <a href="#" class="text-decoration-none" data-bs-toggle="modal" data-bs-target="#enrollmentTermsModal">Terms &amp; Conditions</a>
+                                {% endif %}
+                                and
+                                {% if enrollment_settings.refund_policy_url and enrollment_settings.refund_policy_url != '#' %}
+                                <a href="{{ enrollment_settings.refund_policy_url }}" target="_blank" rel="noopener" class="text-decoration-none">Refund Policy</a>.
+                                {% else %}
+                                <a href="#" class="text-decoration-none" data-bs-toggle="modal" data-bs-target="#enrollmentTermsModal">Refund Policy</a>.
+                                {% endif %}
                             </label>
                         </div>
 
                         <button type="submit"
-                            class="btn btn-primary btn-lg rounded-pill w-100 py-3 fw-bold shadow-sm mb-2">
+                            class="btn btn-primary btn-lg rounded-pill w-100 py-3 fw-bold shadow-sm mb-2"
+                            {% if course.price and course.price > 0 and not enabled_payment_methods %}disabled{% endif %}>
                             {% if course.price and course.price > 0 %}
-                            <i class="bi bi-lock-fill me-2"></i> Proceed to Payment (₹{{ course.discounted_price }})
+                            <i class="bi bi-lock-fill me-2"></i> {{ enrollment_settings.paid_button_text|default:"Proceed to Payment" }} (₹{{ course.discounted_price }})
                             {% else %}
-                            <i class="bi bi-check-circle me-2"></i> Enroll Now (Free)
+                            <i class="bi bi-check-circle me-2"></i> {{ enrollment_settings.free_button_text|default:"Enroll Now (Free)" }}
                             {% endif %}
                         </button>
 
-                        {% if debug and course.price and course.price > 0 %}
+                        {% if debug and enrollment_settings.show_razorpay_test_instructions and course.price and course.price > 0 %}
                         <div
                             class="alert alert-info rounded-4 p-3 small mb-0 mt-3 border-0 bg-primary bg-opacity-10 text-primary">
                             <div class="fw-bold mb-1"><i class="bi bi-info-circle-fill me-1"></i> Razorpay Test Mode
@@ -269,23 +321,49 @@
                             <div class="mb-2">• <strong>OTP Screen:</strong> Enter <code>123456</code> & click
                                 <strong>Submit/Success</strong>
                             </div>
-                            {% if enrollment.enrollment_id %}
-                            <div class="pt-2 border-top border-primary border-opacity-25 text-center">
+                            <div class="pt-2 border-top border-primary border-opacity-25 text-center" id="quickTestPaymentWrap">
+                                {% if enrollment.enrollment_id %}
                                 <a href="{% url 'test_confirm_payment' enrollment.enrollment_id %}"
+                                    id="quickTestPaymentLink"
                                     class="btn btn-sm btn-outline-primary rounded-pill px-3 fw-semibold">
                                     <i class="bi bi-lightning-charge-fill text-warning me-1"></i> Quick Test Payment
                                     (Instant Confirm)
                                 </a>
+                                {% else %}
+                                <button type="button" id="quickTestPaymentBtn"
+                                    class="btn btn-sm btn-outline-primary rounded-pill px-3 fw-semibold">
+                                    <i class="bi bi-lightning-charge-fill text-warning me-1"></i> Quick Test Payment
+                                    (Instant Confirm)
+                                </button>
+                                {% endif %}
                             </div>
-                            {% endif %}
                         </div>
                         {% endif %}
                     </form>
+                    {% endif %}
                 </div>
             </div>
         </div>
     </div>
 </section>
+
+<!-- Terms & Refund Policy Modal -->
+<div class="modal fade" id="enrollmentTermsModal" tabindex="-1" aria-labelledby="enrollmentTermsModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content rounded-4 border-0 shadow">
+            <div class="modal-header border-0 pb-0">
+                <h5 class="modal-title fw-bold" id="enrollmentTermsModalLabel">Terms &amp; Conditions and Refund Policy</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body text-muted">
+                {{ enrollment_settings.terms_text|linebreaksbr }}
+            </div>
+            <div class="modal-footer border-0 pt-0">
+                <button type="button" class="btn btn-primary rounded-pill px-4" data-bs-dismiss="modal">Close</button>
+            </div>
+        </div>
+    </div>
+</div>
 
 <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
 <script>
@@ -422,6 +500,8 @@
                 modal: {
                     ondismiss: function () {
                         console.log('Razorpay checkout closed.');
+                        const submitBtn = enrollmentForm?.querySelector('button[type="submit"]');
+                        if (submitBtn) submitBtn.disabled = false;
                     }
                 }
             };
@@ -466,49 +546,85 @@
             rzp.open();
         }
 
+        const enrollmentErrorBox = document.getElementById('enrollmentErrorBox');
+        const enrollmentErrorText = document.getElementById('enrollmentErrorText');
+        const enrollmentTestFallbackWrap = document.getElementById('enrollmentTestFallbackWrap');
+        const enrollmentTestFallbackLink = document.getElementById('enrollmentTestFallbackLink');
+        const quickTestPaymentBtn = document.getElementById('quickTestPaymentBtn');
+
+        function showEnrollmentError(message, testConfirmUrl) {
+            if (enrollmentErrorBox && enrollmentErrorText) {
+                enrollmentErrorText.textContent = message || 'Failed to initialize payment. Please try again.';
+                enrollmentErrorBox.classList.remove('d-none');
+                if (testConfirmUrl && enrollmentTestFallbackWrap && enrollmentTestFallbackLink) {
+                    enrollmentTestFallbackLink.href = testConfirmUrl;
+                    enrollmentTestFallbackWrap.classList.remove('d-none');
+                } else if (enrollmentTestFallbackWrap) {
+                    enrollmentTestFallbackWrap.classList.add('d-none');
+                }
+                enrollmentErrorBox.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            } else {
+                alert(message || 'Failed to initialize payment. Please try again.');
+            }
+        }
+
+        function submitEnrollment(isQuickTest = false) {
+            if (!enrollmentForm) return;
+            if (!enrollmentForm.reportValidity()) return;
+
+            if (enrollmentErrorBox) {
+                enrollmentErrorBox.classList.add('d-none');
+            }
+
+            const submitBtn = enrollmentForm.querySelector('button[type="submit"]');
+            if (submitBtn) submitBtn.disabled = true;
+            if (quickTestPaymentBtn) quickTestPaymentBtn.disabled = true;
+
+            const formData = new FormData(enrollmentForm);
+            if (isQuickTest) {
+                formData.append('quick_test_confirm', '1');
+            }
+
+            fetch(window.location.href, {
+                method: 'POST',
+                headers: {
+                    'X-CSRFToken': csrfToken,
+                    'X-Requested-With': 'XMLHttpRequest'
+                },
+                body: formData
+            })
+                .then(res => res.json())
+                .then(data => {
+                    if (data.success) {
+                        if (data.is_free && data.redirect_url) {
+                            window.location.href = data.redirect_url;
+                        } else if (data.razorpay_order_id) {
+                            openRazorpayCheckout(data);
+                        }
+                    } else {
+                        if (submitBtn) submitBtn.disabled = false;
+                        if (quickTestPaymentBtn) quickTestPaymentBtn.disabled = false;
+                        showEnrollmentError(data.error, data.test_confirm_url);
+                    }
+                })
+                .catch(err => {
+                    console.error("Enrollment submission error:", err);
+                    if (submitBtn) submitBtn.disabled = false;
+                    if (quickTestPaymentBtn) quickTestPaymentBtn.disabled = false;
+                    showEnrollmentError("Connection error while creating payment order. Please try again.");
+                });
+        }
+
         if (enrollmentForm) {
             enrollmentForm.addEventListener('submit', function (e) {
                 e.preventDefault();
-                console.log("STEP 1: Proceed button clicked");
-                console.log("STEP 2: Enrollment form submit fired");
+                submitEnrollment(false);
+            });
+        }
 
-                const submitBtn = enrollmentForm.querySelector('button[type="submit"]');
-                if (submitBtn) submitBtn.disabled = true;
-
-                const formData = new FormData(enrollmentForm);
-
-                console.log("STEP 3: Sending enrollment POST");
-                fetch(window.location.href, {
-                    method: 'POST',
-                    headers: {
-                        'X-CSRFToken': csrfToken,
-                        'X-Requested-With': 'XMLHttpRequest'
-                    },
-                    body: formData
-                })
-                    .then(res => res.json())
-                    .then(data => {
-                        console.log("STEP 4: Enrollment response received");
-                        console.log("Complete JSON response:", data);
-
-                        if (data.success) {
-                            if (data.is_free && data.redirect_url) {
-                                window.location.href = data.redirect_url;
-                            } else if (data.razorpay_order_id) {
-                                console.log("STEP 5: Razorpay order ID received");
-                                console.log("razorpay_order_id:", data.razorpay_order_id);
-                                openRazorpayCheckout(data);
-                            }
-                        } else {
-                            if (submitBtn) submitBtn.disabled = false;
-                            alert(data.error || 'Failed to initialize payment. Please try again.');
-                        }
-                    })
-                    .catch(err => {
-                        console.error("Enrollment submission error:", err);
-                        if (submitBtn) submitBtn.disabled = false;
-                        alert("Connection error while creating payment order. Please try again.");
-                    });
+        if (quickTestPaymentBtn) {
+            quickTestPaymentBtn.addEventListener('click', function () {
+                submitEnrollment(true);
             });
         }
     });

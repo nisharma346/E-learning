@@ -99,6 +99,39 @@ class About(models.Model):
         return self.title
 
 
+class ContactInformation(models.Model):
+    heading = models.CharField(max_length=200, default='Contact')
+    description = models.TextField(blank=True)
+    email = models.EmailField(blank=True)
+    phone_number = models.CharField(max_length=30, blank=True)
+    whatsapp_number = models.CharField(max_length=30, blank=True)
+    office_address = models.TextField(blank=True)
+    office_hours = models.TextField(blank=True)
+    google_maps_embed_url = models.URLField(
+        blank=True,
+        max_length=1000,
+        help_text='Paste the Google Maps embed URL from the map iframe code.',
+    )
+    facebook_url = models.URLField(blank=True)
+    instagram_url = models.URLField(blank=True)
+    linkedin_url = models.URLField(blank=True)
+
+    class Meta:
+        verbose_name = 'Contact Information'
+        verbose_name_plural = 'Contact Information'
+
+    def save(self, *args, **kwargs):
+        self.pk = 1
+        super().save(*args, **kwargs)
+
+    @classmethod
+    def get_solo(cls):
+        return cls.objects.filter(pk=1).first() or cls()
+
+    def __str__(self):
+        return self.heading or 'Contact Information'
+
+
 class Course(models.Model):
     title = models.CharField(max_length=200)
     slug = models.SlugField(max_length=255, unique=True, blank=True, null=True)
@@ -115,6 +148,7 @@ class Course(models.Model):
     )
     image = models.ImageField(upload_to='courses/', blank=True, null=True)
     is_active = models.BooleanField(default=True)
+    is_enrollment_open = models.BooleanField(default=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
@@ -268,6 +302,128 @@ class CourseEnrollment(models.Model):
         return f"{self.enrollment_id} - {self.user.email} - {self.course.title}"
 
 
+class EnrollmentBranch(models.Model):
+    name = models.CharField(max_length=120, unique=True)
+    display_order = models.PositiveIntegerField(default=0)
+    is_active = models.BooleanField(default=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        verbose_name = 'Enrollment Branch'
+        verbose_name_plural = 'Enrollment Branches'
+        ordering = ['display_order', 'name']
+
+    def __str__(self):
+        return self.name
+
+
+class EnrollmentSettings(models.Model):
+    GATEWAY_RAZORPAY = 'razorpay'
+    GATEWAY_TEST = 'test'
+    PAYMENT_GATEWAY_MODE_CHOICES = [
+        (GATEWAY_RAZORPAY, 'Razorpay Checkout (Requires Valid Keys)'),
+        (GATEWAY_TEST, 'Local Test Mode (Instant Confirm when DEBUG=True)'),
+    ]
+
+    is_enrollment_enabled = models.BooleanField(
+        default=True,
+        help_text='Uncheck to temporarily pause all course enrollments across the site.',
+    )
+    payment_gateway_mode = models.CharField(
+        max_length=20,
+        choices=PAYMENT_GATEWAY_MODE_CHOICES,
+        default=GATEWAY_RAZORPAY,
+        help_text='Use "Local Test Mode" during local development if Razorpay API keys are not configured yet.',
+    )
+    enrollment_closed_message = models.TextField(
+        default='Course enrollments are currently paused. Please check back soon or contact our support team.',
+    )
+    summary_heading = models.CharField(max_length=120, default='Course Summary')
+    primary_badge = models.CharField(max_length=80, default='Secure Enrollment')
+    secondary_badge = models.CharField(max_length=80, default='Razorpay Verified')
+    heading_prefix = models.CharField(
+        max_length=80,
+        default='Enroll in',
+        help_text='Text displayed before the course title (e.g. "Enroll in").',
+    )
+    subtitle = models.TextField(
+        default='Complete your student details below and proceed to secure payment.',
+    )
+    student_details_heading = models.CharField(max_length=120, default='Student Details')
+
+    show_branch_field = models.BooleanField(default=True)
+    show_specialization_field = models.BooleanField(default=True)
+    specialization_placeholder = models.CharField(
+        max_length=150,
+        default='e.g. AI / Web Dev / Data Science',
+    )
+    show_dob_field = models.BooleanField(default=True)
+    show_address_field = models.BooleanField(default=True)
+    address_placeholder = models.CharField(
+        max_length=200,
+        default='Enter house no, street, city, state and pincode',
+    )
+
+    enable_coupon_code = models.BooleanField(default=True)
+    coupon_label = models.CharField(max_length=120, default='Apply Promo / Coupon Code')
+    coupon_placeholder = models.CharField(max_length=120, default='e.g. WELCOME10, SAVE500')
+
+    enable_upi = models.BooleanField(default=True, verbose_name='Enable UPI Payment')
+    enable_card = models.BooleanField(default=True, verbose_name='Enable Card Payment')
+    enable_net_banking = models.BooleanField(default=True, verbose_name='Enable Net Banking')
+
+    terms_url = models.CharField(
+        max_length=255,
+        blank=True,
+        default='#',
+        help_text='URL for Terms & Conditions page (leave "#" to show the Terms text popup below).',
+    )
+    refund_policy_url = models.CharField(
+        max_length=255,
+        blank=True,
+        default='#',
+        help_text='URL for Refund Policy page (leave "#" to show the Terms text popup below).',
+    )
+    terms_text = models.TextField(
+        blank=True,
+        default='By enrolling in a Skill Global course, you agree to abide by our learning code of conduct. Course fees are subject to our 7-day refund policy where applicable.',
+        help_text='Shown in a popup modal when Terms & Conditions or Refund Policy link is set to "#".',
+    )
+
+    paid_button_text = models.CharField(max_length=100, default='Proceed to Payment')
+    free_button_text = models.CharField(max_length=100, default='Enroll Now (Free)')
+    show_razorpay_test_instructions = models.BooleanField(
+        default=True,
+        help_text='Show Razorpay test card instructions when Django DEBUG mode is active.',
+    )
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name = 'Enrollment Settings'
+        verbose_name_plural = 'Enrollment Settings'
+
+    def save(self, *args, **kwargs):
+        self.pk = 1
+        super().save(*args, **kwargs)
+
+    @classmethod
+    def get_solo(cls):
+        return cls.objects.filter(pk=1).first() or cls()
+
+    def enabled_payment_methods(self):
+        methods = []
+        if self.enable_upi:
+            methods.append('UPI')
+        if self.enable_card:
+            methods.append('Card')
+        if self.enable_net_banking:
+            methods.append('Net Banking')
+        return methods
+
+    def __str__(self):
+        return 'Course Enrollment Page Settings'
+
+
 class LiveClass(models.Model):
     PROGRAMMING = 'Programming'
     DATA_SCIENCE = 'Data Science'
@@ -419,3 +575,20 @@ class Article(models.Model):
 
     def __str__(self):
         return self.title
+
+
+class ContactMessage(models.Model):
+    name = models.CharField(max_length=150)
+    email = models.EmailField()
+    phone = models.CharField(max_length=20, blank=True)
+    subject = models.CharField(max_length=200)
+    message = models.TextField()
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-created_at']
+        verbose_name = 'Contact Message'
+        verbose_name_plural = 'Contact Messages'
+
+    def __str__(self):
+        return f'{self.subject} - {self.name}'

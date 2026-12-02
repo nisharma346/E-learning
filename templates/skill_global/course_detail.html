@@ -93,9 +93,15 @@
                         <a href="{% url 'courses' %}" class="btn btn-outline-primary rounded-pill">
                             <i class="bi bi-arrow-left me-2"></i>Back to Courses
                         </a>
+                        {% if enrollment_settings.is_enrollment_enabled and course.is_enrollment_open %}
                         <a href="{% url 'course_enrollment' course.slug %}" class="btn btn-primary rounded-pill">
                             <i class="bi bi-journal-check me-2"></i>Enroll Now
                         </a>
+                        {% else %}
+                        <button type="button" class="btn btn-secondary rounded-pill" disabled>
+                            <i class="bi bi-pause-circle me-2"></i>Enrollments Closed
+                        </button>
+                        {% endif %}
                     </div>
                 </div>
             </div>

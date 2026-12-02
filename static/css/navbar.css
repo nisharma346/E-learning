@@ -13,7 +13,9 @@
 }
 
 #skillglobal-navbar {
-    min-height: 60px;
+    height: var(--navbar-height);
+    min-height: var(--navbar-height);
+    padding: 0;
     background: var(--navbar-bg);
     transition: box-shadow 0.2s ease;
     box-shadow: var(--shadow);
@@ -118,12 +120,13 @@
     padding: 0.8rem 0.95rem 0.85rem;
     border-radius: 16px;
     border: 1px solid rgba(229, 231, 235, 0.95);
-    background: #ffffff;
-    box-shadow: 0 16px 38px rgba(15, 23, 42, 0.12);
+    background-color: #ffffff !important;
+    box-shadow: 0 16px 38px rgba(15, 23, 42, 0.14);
     opacity: 0;
     visibility: hidden;
+    pointer-events: none;
     transform: translateY(8px);
-    transition: opacity 0.3s ease, transform 0.3s ease, visibility 0.3s ease;
+    transition: opacity 0.2s ease, transform 0.2s ease, visibility 0.2s ease;
     z-index: 1050;
 }
 
@@ -131,6 +134,7 @@
 .courses-mega-dropdown.show .mega-menu {
     opacity: 1;
     visibility: visible;
+    pointer-events: auto;
     transform: translateY(0);
 }
 
@@ -325,6 +329,25 @@
 
 .offcanvas .search-form {
     max-width: 100%;
+}
+
+.offcanvas .courses-mega-dropdown .dropdown-menu {
+    position: static !important;
+    transform: none !important;
+    float: none;
+    width: 100%;
+    margin: 0.25rem 0 0.75rem;
+    padding: 0.5rem 0.25rem;
+    border: 1px solid #eef2f7;
+    border-radius: 12px;
+    background-color: #f8fafc;
+    box-shadow: none;
+}
+
+.offcanvas .courses-mega-dropdown .dropdown-item {
+    border-radius: 8px;
+    padding: 0.5rem 0.85rem;
+    font-size: 0.92rem;
 }
 
 .offcanvas .btn-register {

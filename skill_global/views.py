@@ -3,14 +3,26 @@ import logging
 from decimal import Decimal, ROUND_HALF_UP
 
 from django.contrib import messages
-from django.contrib.auth import authenticate, get_user_model
+from django.contrib.auth import authenticate, get_user_model, update_session_auth_hash
 from django.contrib.auth import login as auth_login, logout as auth_logout
 from django.shortcuts import render, redirect
 from django.urls import reverse
 from django.utils import timezone
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.csrf import ensure_csrf_cookie
-from .models import Profile, LiveClass, Article, Course, About, Testimonial, CourseEnrollment, Coupon
+from .models import (
+    About,
+    ContactInformation,
+    Course,
+    CourseEnrollment,
+    Coupon,
+    EnrollmentBranch,
+    EnrollmentSettings,
+    LiveClass,
+    Profile,
+    Article,
+    Testimonial,
+)
 from django.shortcuts import get_object_or_404
 import razorpay
 from django.conf import settings
@@ -18,6 +30,7 @@ from django.http import JsonResponse
 from django.core.mail import send_mail
 from django.db import transaction
 from django.contrib.auth.decorators import login_required
+from .forms import ContactMessageForm
 
 User = get_user_model()
 logger = logging.getLogger(__name__)
@@ -29,7 +42,7 @@ def send_enrollment_confirmation_email(enrollment):
             return
         subject = f"Enrollment Confirmed: {enrollment.course.title} | Skill Global"
         message = (
-            f"Dear {enrollment.user.get_full_name() or enrollment.user.email},\n\n"
+            f"Dear {_get_user_display_name(enrollment.user)},\n\n"
             f"Thank you for enrolling in '{enrollment.course.title}' at Skill Global!\n\n"
             f"--- ENROLLMENT DETAILS ---\n"
             f"Enrollment ID: {enrollment.enrollment_id}\n"
@@ -172,8 +185,51 @@ def course_detail(request, id):
         'page_description': 'View detailed information about this course.',
         'course': course,
         'related_courses': related_courses,
+        'enrollment_settings': EnrollmentSettings.get_solo(),
     }
     return render(request, 'skill_global/course_detail.html', context)
+
+
+def _get_user_display_name(user):
+    return user.full_name or user.get_full_name() or user.email
+
+
+def _confirm_test_enrollment(enrollment):
+    import uuid
+    enrollment.payment_status = 'Paid'
+    enrollment.order_status = 'Confirmed'
+    if not enrollment.razorpay_payment_id:
+        enrollment.razorpay_payment_id = f"pay_test_{uuid.uuid4().hex[:12].upper()}"
+    if not enrollment.payment_method:
+        enrollment.payment_method = 'Test Payment'
+    enrollment.save()
+    if enrollment.coupon:
+        enrollment.coupon.used_count += 1
+        enrollment.coupon.save(update_fields=['used_count'])
+    send_enrollment_confirmation_email(enrollment)
+    return reverse('enrollment_success', kwargs={'enrollment_id': enrollment.enrollment_id})
+
+
+def _build_enrollment_context(request, course, enrollment, enrollment_settings, branches, user_phone, error=None):
+    enabled_payment_methods = enrollment_settings.enabled_payment_methods()
+    enrollment_open = enrollment_settings.is_enrollment_enabled and course.is_enrollment_open
+    context = {
+        'page_title': 'Course Enrollment',
+        'page_description': 'Complete your enrollment securely.',
+        'course': course,
+        'enrollment': enrollment,
+        'enrollment_settings': enrollment_settings,
+        'branches': branches,
+        'enabled_payment_methods': enabled_payment_methods,
+        'enrollment_open': enrollment_open,
+        'user_full_name': _get_user_display_name(request.user),
+        'user_email': request.user.email,
+        'user_phone': user_phone,
+        'debug': settings.DEBUG,
+    }
+    if error:
+        context['error'] = error
+    return context
 
 
 def course_enroll(request, slug):
@@ -187,6 +243,8 @@ def course_enroll(request, slug):
         slug=slug,
         is_active=True
     )
+    enrollment_settings = EnrollmentSettings.get_solo()
+    branches = EnrollmentBranch.objects.filter(is_active=True)
 
     enrollment = CourseEnrollment.objects.filter(
         user=request.user,
@@ -204,17 +262,28 @@ def course_enroll(request, slug):
             ''
         )
     )
+    enrollment_open = enrollment_settings.is_enrollment_enabled and course.is_enrollment_open
 
     if request.method == 'POST':
         print("\n" + "="*60)
         print("BACKEND STEP 1: POST received")
         print(f"Course title: {course.title}")
         print("="*60 + "\n")
-        
+
         is_ajax = (
             request.headers.get('x-requested-with') == 'XMLHttpRequest'
             or 'application/json' in request.headers.get('Accept', '')
         )
+
+        if not enrollment_open:
+            err_msg = enrollment_settings.enrollment_closed_message or 'Enrollments are currently closed for this course.'
+            if is_ajax:
+                return JsonResponse({'success': False, 'error': err_msg}, status=403)
+            return render(
+                request,
+                'skill_global/course_enrollment.html',
+                _build_enrollment_context(request, course, enrollment, enrollment_settings, branches, user_phone, error=err_msg),
+            )
 
         enrollment, _ = CourseEnrollment.objects.get_or_create(
             user=request.user,
@@ -222,24 +291,30 @@ def course_enroll(request, slug):
         )
         print(f"Enrollment ID: {enrollment.enrollment_id}")
 
-        payment_method = request.POST.get('payment_method', 'UPI')
-        valid_payment_methods = {
+        enabled_methods = enrollment_settings.enabled_payment_methods()
+        is_paid_course = bool(course.price and course.price > 0)
+        payment_method = request.POST.get('payment_method') or (enabled_methods[0] if enabled_methods else 'UPI')
+        valid_payment_methods = set(enabled_methods) if (is_paid_course and enabled_methods) else {
             choice[0] for choice in CourseEnrollment.PAYMENT_METHOD_CHOICES
         }
+        if is_paid_course and not enabled_methods:
+            err_msg = 'No payment methods are currently enabled. Please contact support.'
+            if is_ajax:
+                return JsonResponse({'success': False, 'error': err_msg}, status=400)
+            return render(
+                request,
+                'skill_global/course_enrollment.html',
+                _build_enrollment_context(request, course, enrollment, enrollment_settings, branches, user_phone, error=err_msg),
+            )
         if payment_method not in valid_payment_methods:
             err_msg = 'Please select a supported payment method.'
             if is_ajax:
                 return JsonResponse({'success': False, 'error': err_msg}, status=400)
-            return render(request, 'skill_global/course_enrollment.html', {
-                'page_title': 'Course Enrollment',
-                'page_description': 'Complete your enrollment securely.',
-                'course': course,
-                'enrollment': enrollment,
-                'user_full_name': request.user.get_full_name() or request.user.email,
-                'user_email': request.user.email,
-                'user_phone': user_phone,
-                'error': err_msg,
-            })
+            return render(
+                request,
+                'skill_global/course_enrollment.html',
+                _build_enrollment_context(request, course, enrollment, enrollment_settings, branches, user_phone, error=err_msg),
+            )
         phone = request.POST.get('phone') or request.POST.get('detail_mobile') or user_phone
         agree_terms = request.POST.get('agree_terms') in ('on', 'true', True, 1, '1')
 
@@ -247,36 +322,26 @@ def course_enroll(request, slug):
             err_msg = 'You must agree to the Terms & Conditions and Refund Policy to continue.'
             if is_ajax:
                 return JsonResponse({'success': False, 'error': err_msg}, status=400)
-            return render(request, 'skill_global/course_enrollment.html', {
-                'page_title': 'Course Enrollment',
-                'page_description': 'Complete your enrollment securely.',
-                'course': course,
-                'enrollment': enrollment,
-                'user_full_name': request.user.get_full_name() or request.user.email,
-                'user_email': request.user.email,
-                'user_phone': user_phone,
-                'error': err_msg,
-            })
+            return render(
+                request,
+                'skill_global/course_enrollment.html',
+                _build_enrollment_context(request, course, enrollment, enrollment_settings, branches, user_phone, error=err_msg),
+            )
 
         if not phone:
             err_msg = 'Please enter a valid phone number.'
             if is_ajax:
                 return JsonResponse({'success': False, 'error': err_msg}, status=400)
-            return render(request, 'skill_global/course_enrollment.html', {
-                'page_title': 'Course Enrollment',
-                'page_description': 'Complete your enrollment securely.',
-                'course': course,
-                'enrollment': enrollment,
-                'user_full_name': request.user.get_full_name() or request.user.email,
-                'user_email': request.user.email,
-                'user_phone': user_phone,
-                'error': err_msg,
-            })
+            return render(
+                request,
+                'skill_global/course_enrollment.html',
+                _build_enrollment_context(request, course, enrollment, enrollment_settings, branches, user_phone, error=err_msg),
+            )
 
-        branch = request.POST.get('detail_branch', '')
-        specialization = request.POST.get('detail_specialization', '')
-        dob_str = request.POST.get('detail_dob', '')
-        address = request.POST.get('detail_address', '')
+        branch = request.POST.get('detail_branch', '') if enrollment_settings.show_branch_field else ''
+        specialization = request.POST.get('detail_specialization', '') if enrollment_settings.show_specialization_field else ''
+        dob_str = request.POST.get('detail_dob', '') if enrollment_settings.show_dob_field else ''
+        address = request.POST.get('detail_address', '') if enrollment_settings.show_address_field else ''
 
         date_of_birth = None
         if dob_str:
@@ -294,7 +359,11 @@ def course_enroll(request, slug):
                 request.user.profile.phone = phone
                 request.user.profile.save(update_fields=['phone'])
 
-        coupon_code = request.POST.get('coupon_code', '').strip().upper()
+        coupon_code = (
+            request.POST.get('coupon_code', '').strip().upper()
+            if enrollment_settings.enable_coupon_code
+            else ''
+        )
         applied_coupon = None
         orig_amount = float(course.discounted_price or 0)
         disc_amount = 0.0
@@ -347,6 +416,16 @@ def course_enroll(request, slug):
         print(f"Amount: INR {final_amount}")
         print("="*60 + "\n")
 
+        use_test_gateway = settings.DEBUG and (
+            enrollment_settings.payment_gateway_mode == EnrollmentSettings.GATEWAY_TEST
+            or request.POST.get('quick_test_confirm') == '1'
+        )
+        if use_test_gateway:
+            success_url = _confirm_test_enrollment(enrollment)
+            if is_ajax:
+                return JsonResponse({'success': True, 'is_free': True, 'redirect_url': success_url})
+            return redirect(success_url)
+
         try:
             if not settings.RAZORPAY_KEY_ID or not settings.RAZORPAY_KEY_SECRET:
                 raise ValueError('Razorpay credentials are not configured. Set RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET in your environment or .env file.')
@@ -362,10 +441,10 @@ def course_enroll(request, slug):
                 )
             )
             razorpay_order = client.order.create({
-    'amount': amount_paise,
-    'currency': 'INR',
-    'receipt': enrollment.enrollment_id,
-})
+                'amount': amount_paise,
+                'currency': 'INR',
+                'receipt': enrollment.enrollment_id,
+            })
             enrollment.razorpay_order_id = razorpay_order['id']
             enrollment.save(update_fields=['razorpay_order_id', 'updated_at'])
             
@@ -382,7 +461,7 @@ def course_enroll(request, slug):
                 'razorpay_amount': amount_paise,
                 'razorpay_currency': 'INR',
                 'payment_method': payment_method,
-                'user_full_name': request.user.get_full_name() or request.user.email,
+                'user_full_name': _get_user_display_name(request.user),
                 'user_email': request.user.email,
                 'user_phone': phone,
                 'course_title': course.title,
@@ -393,22 +472,43 @@ def course_enroll(request, slug):
             enrollment.payment_status = 'Failed'
             enrollment.order_status = 'Cancelled'
             enrollment.save(update_fields=['payment_status', 'order_status', 'updated_at'])
-            err_msg = str(exc) if settings.DEBUG else 'Unable to process payment. Please try again later.'
-            return JsonResponse({'success': False, 'error': err_msg}, status=500)
+            raw_err = str(exc)
+            if settings.DEBUG:
+                if 'authentication failed' in raw_err.lower():
+                    err_msg = (
+                        'Razorpay Authentication Failed: The configured RAZORPAY_KEY_ID / '
+                        'RAZORPAY_KEY_SECRET are invalid or expired. Update them in .env or '
+                        'settings.py, switch Payment Gateway Mode to Local Test Mode in Admin, '
+                        'or use Quick Test Payment below to continue testing.'
+                    )
+                else:
+                    err_msg = raw_err
+                test_confirm_url = reverse('test_confirm_payment', kwargs={'enrollment_id': enrollment.enrollment_id})
+                return JsonResponse(
+                    {
+                        'success': False,
+                        'error': err_msg,
+                        'test_confirm_url': test_confirm_url,
+                    },
+                    status=500,
+                )
+            return JsonResponse(
+                {'success': False, 'error': 'Unable to process payment. Please try again later.'},
+                status=500,
+            )
 
-    context = {
-        'page_title': 'Course Enrollment',
-        'page_description': 'Complete your enrollment securely.',
-        'course': course,
-        'enrollment': enrollment,
-        'user_full_name': request.user.get_full_name() or request.user.email,
-        'user_email': request.user.email,
-        'user_phone': user_phone,
-        'debug': settings.DEBUG,
-    }
+    context = _build_enrollment_context(
+        request,
+        course,
+        enrollment,
+        enrollment_settings,
+        branches,
+        user_phone,
+    )
 
     return render(request, 'skill_global/course_enrollment.html', context)
 
+@login_required
 def enrollment_success(request, enrollment_id):
     enrollment = get_object_or_404(CourseEnrollment, enrollment_id=enrollment_id, user=request.user)
     if enrollment.payment_status != 'Paid' or enrollment.order_status != 'Confirmed':
@@ -422,6 +522,7 @@ def enrollment_success(request, enrollment_id):
     return render(request, 'skill_global/enrollment_success.html', context)
 
 
+@login_required
 def enrollment_invoice(request, enrollment_id):
     enrollment = get_object_or_404(CourseEnrollment, enrollment_id=enrollment_id, user=request.user)
     if enrollment.payment_status != 'Paid' or enrollment.order_status != 'Confirmed':
@@ -455,6 +556,9 @@ def razorpay_verify(request):
 
     if request.method != 'POST':
         return JsonResponse({'success': False, 'error': 'Invalid payment verification request.'}, status=405)
+
+    if not request.user.is_authenticated:
+        return JsonResponse({'success': False, 'error': 'Authentication required.'}, status=401)
 
     razorpay_payment_id = request.POST.get('razorpay_payment_id')
     razorpay_order_id = request.POST.get('razorpay_order_id')
@@ -634,6 +738,7 @@ def check_payment_status(request, order_id):
     return JsonResponse({'paid': False})
 
 
+@login_required
 def course_certificate(request, enrollment_id):
     enrollment = get_object_or_404(CourseEnrollment, enrollment_id=enrollment_id, user=request.user)
     if enrollment.payment_status != 'Paid' or enrollment.order_status != 'Confirmed':
@@ -643,7 +748,7 @@ def course_certificate(request, enrollment_id):
         'page_title': f'Official Certificate | {enrollment.course.title}',
         'page_description': 'Skill Global Verified Course Completion Certificate',
         'enrollment': enrollment,
-        'student_name': request.user.get_full_name() or request.user.email.split('@')[0].title(),
+        'student_name': request.user.full_name or request.user.get_full_name() or request.user.email.split('@')[0].title(),
         'issue_date': enrollment.updated_at or enrollment.created_at,
     }
     return render(request, 'skill_global/course_certificate.html', context)
@@ -708,7 +813,7 @@ def my_courses(request):
         'total_enrolled': total_enrolled,
         'active_courses': total_enrolled - completed_courses,
         'completed_courses': completed_courses,
-        'user_name': request.user.get_full_name() or request.user.email.split('@')[0].title(),
+        'user_name': request.user.full_name or request.user.get_full_name() or request.user.email.split('@')[0].title(),
     }
     return render(request, 'skill_global/my_courses.html', context)
 
@@ -747,6 +852,7 @@ def article_detail(request, slug):
     context = {
         'page_title': article.title,
         'page_description': article.summary,
+        'hide_global_header': True,
         'article': article,
         'related_articles': related_articles,
     }
@@ -759,9 +865,23 @@ def article_detail(request, slug):
 
 
 def contact(request):
+    contact_information = ContactInformation.get_solo()
+
+    if request.method == 'POST':
+        form = ContactMessageForm(request.POST)
+        if form.is_valid():
+            form.save()
+            messages.success(request, 'Your message has been received successfully.')
+            return redirect('contact')
+    else:
+        form = ContactMessageForm()
+
     context = {
-        'page_title': 'Contact',
-        'page_description': 'Get in touch with Skill Global for questions about courses, partnerships, and learning support.',
+        'page_title': contact_information.heading or 'Contact',
+        'page_description': contact_information.description
+        or 'Get in touch with Skill Global for questions, partnerships, and learning support.',
+        'form': form,
+        'contact_information': contact_information,
     }
     return render(request, 'skill_global/contact.html', context)
 
@@ -807,8 +927,14 @@ def register(request):
 def profile(request):
     user = request.user
     profile = None
+    enrolled_count = 0
     if user.is_authenticated:
         profile, _ = Profile.objects.get_or_create(user=user)
+        enrolled_count = CourseEnrollment.objects.filter(
+            user=user,
+            payment_status='Paid',
+            order_status='Confirmed',
+        ).count()
 
     context = {
         'page_title': 'Profile',
@@ -816,8 +942,8 @@ def profile(request):
         'user': user,
         'profile': profile,
         'stats': {
-            'courses': Course.objects.filter(is_active=True).count(),
-            'certificates': 5,
+            'courses': enrolled_count,
+            'certificates': enrolled_count,
             'live_classes': LiveClass.objects.filter(is_active=True).count(),
             'articles': Article.objects.filter(is_published=True).count(),
         },
@@ -899,9 +1025,14 @@ def edit_profile(request):
             user.last_name = ' '.join(parts[1:]) if len(parts) > 1 else ''
             user.full_name = full_name
             user.email = email
+            user.phone = phone
+            if profile_image:
+                user.profile_image = profile_image
             if new_password and hasattr(user, 'set_password'):
                 user.set_password(new_password)
             user.save()
+            if new_password:
+                update_session_auth_hash(request, user)
 
             profile.phone = phone
             profile.bio = bio

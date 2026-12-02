@@ -1,4 +1,4 @@
-﻿{% load static %}
+{% load static %}
 
 <nav class="navbar navbar-expand-xl navbar-light bg-white fixed-top" id="skillglobal-navbar">
     <div class="container navbar-container">
@@ -52,9 +52,9 @@
                                         <span>Programming</span>
                                     </div>
                                     <ul class="mega-links">
-                                        <li><a href="{% url 'courses' %}">Python Programming</a></li>
-                                        <li><a href="{% url 'courses' %}">Java Programming</a></li>
-                                        <li><a href="{% url 'courses' %}">C Programming</a></li>
+                                        <li><a href="{% url 'courses' %}?q=Python">Python Programming</a></li>
+                                        <li><a href="{% url 'courses' %}?q=Java">Java Programming</a></li>
+                                        <li><a href="{% url 'courses' %}?q=C%20Programming">C Programming</a></li>
                                     </ul>
                                 </div>
                                 <div class="mega-section">
@@ -63,9 +63,9 @@
                                         <span>Web Development</span>
                                     </div>
                                     <ul class="mega-links">
-                                        <li><a href="{% url 'courses' %}">HTML & CSS</a></li>
-                                        <li><a href="{% url 'courses' %}">JavaScript</a></li>
-                                        <li><a href="{% url 'courses' %}">Django</a></li>
+                                        <li><a href="{% url 'courses' %}?q=HTML">HTML &amp; CSS</a></li>
+                                        <li><a href="{% url 'courses' %}?q=JavaScript">JavaScript</a></li>
+                                        <li><a href="{% url 'courses' %}?q=Django">Django</a></li>
                                     </ul>
                                 </div>
                             </div>
@@ -76,9 +76,9 @@
                                         <span>Data Science</span>
                                     </div>
                                     <ul class="mega-links">
-                                        <li><a href="{% url 'courses' %}">Data Analytics</a></li>
-                                        <li><a href="{% url 'courses' %}">Machine Learning</a></li>
-                                        <li><a href="{% url 'courses' %}">Artificial Intelligence</a></li>
+                                        <li><a href="{% url 'courses' %}?q=Data%20Analytics">Data Analytics</a></li>
+                                        <li><a href="{% url 'courses' %}?q=Machine%20Learning">Machine Learning</a></li>
+                                        <li><a href="{% url 'courses' %}?q=Artificial%20Intelligence">Artificial Intelligence</a></li>
                                     </ul>
                                 </div>
                                 <div class="mega-section">
@@ -87,20 +87,20 @@
                                         <span>Design</span>
                                     </div>
                                     <ul class="mega-links">
-                                        <li><a href="{% url 'courses' %}">Graphic Design</a></li>
-                                        <li><a href="{% url 'courses' %}">UI/UX Design</a></li>
-                                        <li><a href="{% url 'courses' %}">Canva</a></li>
+                                        <li><a href="{% url 'courses' %}?category=Design">Graphic Design</a></li>
+                                        <li><a href="{% url 'courses' %}?category=Design">UI/UX Design</a></li>
+                                        <li><a href="{% url 'courses' %}?q=Canva">Canva</a></li>
                                     </ul>
                                 </div>
                             </div>
                         </div>
                         <div class="mega-footer">
                             <span class="mega-popular-label">Popular:</span>
-                            <a href="{% url 'courses' %}">Python</a>
-                            <a href="{% url 'courses' %}">Java</a>
-                            <a href="{% url 'courses' %}">Django</a>
-                            <a href="{% url 'courses' %}">Web Development</a>
-                            <a href="{% url 'courses' %}">AI</a>
+                            <a href="{% url 'courses' %}?q=Python">Python</a>
+                            <a href="{% url 'courses' %}?q=Java">Java</a>
+                            <a href="{% url 'courses' %}?q=Django">Django</a>
+                            <a href="{% url 'courses' %}?category=Web%20Development">Web Development</a>
+                            <a href="{% url 'courses' %}?q=AI">AI</a>
                         </div>
                     </div>
                 </li>
@@ -126,12 +126,12 @@
         </div>
 
         <div class="navbar-right d-none d-xl-flex align-items-center justify-content-end gap-3">
-            <form class="search-form d-flex align-items-center">
+            <form class="search-form d-flex align-items-center" action="{% url 'courses' %}" method="GET">
                 <button class="btn btn-link p-0 text-secondary search-icon" type="submit" aria-label="Search">
                     <i class="bi bi-search"></i>
                 </button>
-                <input class="form-control" type="search" placeholder="Search for courses, articles, skills..."
-                    aria-label="Search">
+                <input class="form-control" type="search" name="q" value="{{ query|default:'' }}"
+                    placeholder="Search for courses, articles, skills..." aria-label="Search">
             </form>
             {% if user.is_authenticated %}
             <a href="{% url 'profile' %}" class="nav-login text-secondary">Profile</a>
@@ -170,17 +170,17 @@
                     Courses
                 </a>
                 <ul class="dropdown-menu" aria-labelledby="mobileCoursesDropdown">
-                    <li><a class="dropdown-item" href="{% url 'courses' %}">Python Programming</a></li>
-                    <li><a class="dropdown-item" href="{% url 'courses' %}">Java Programming</a></li>
-                    <li><a class="dropdown-item" href="{% url 'courses' %}">C Programming</a></li>
-                    <li><a class="dropdown-item" href="{% url 'courses' %}">HTML & CSS</a></li>
-                    <li><a class="dropdown-item" href="{% url 'courses' %}">JavaScript</a></li>
-                    <li><a class="dropdown-item" href="{% url 'courses' %}">Django</a></li>
-                    <li><a class="dropdown-item" href="{% url 'courses' %}">Data Analytics</a></li>
-                    <li><a class="dropdown-item" href="{% url 'courses' %}">Machine Learning</a></li>
-                    <li><a class="dropdown-item" href="{% url 'courses' %}">Artificial Intelligence</a></li>
-                    <li><a class="dropdown-item" href="{% url 'courses' %}">Graphic Design</a></li>
-                    <li><a class="dropdown-item" href="{% url 'courses' %}">UI/UX Design</a></li>
+                    <li><a class="dropdown-item" href="{% url 'courses' %}?q=Python">Python Programming</a></li>
+                    <li><a class="dropdown-item" href="{% url 'courses' %}?q=Java">Java Programming</a></li>
+                    <li><a class="dropdown-item" href="{% url 'courses' %}?q=C%20Programming">C Programming</a></li>
+                    <li><a class="dropdown-item" href="{% url 'courses' %}?q=HTML">HTML &amp; CSS</a></li>
+                    <li><a class="dropdown-item" href="{% url 'courses' %}?q=JavaScript">JavaScript</a></li>
+                    <li><a class="dropdown-item" href="{% url 'courses' %}?q=Django">Django</a></li>
+                    <li><a class="dropdown-item" href="{% url 'courses' %}?q=Data%20Analytics">Data Analytics</a></li>
+                    <li><a class="dropdown-item" href="{% url 'courses' %}?q=Machine%20Learning">Machine Learning</a></li>
+                    <li><a class="dropdown-item" href="{% url 'courses' %}?q=Artificial%20Intelligence">Artificial Intelligence</a></li>
+                    <li><a class="dropdown-item" href="{% url 'courses' %}?category=Design">Graphic Design</a></li>
+                    <li><a class="dropdown-item" href="{% url 'courses' %}?category=Design">UI/UX Design</a></li>
                     <li><a class="dropdown-item" href="{% url 'courses' %}">View All Courses</a></li>
                 </ul>
             </li>
@@ -204,12 +204,12 @@
             </li>
         </ul>
 
-        <form class="search-form d-flex align-items-center mb-3">
+        <form class="search-form d-flex align-items-center mb-3" action="{% url 'courses' %}" method="GET">
             <button class="btn btn-link p-0 text-secondary search-icon" type="submit" aria-label="Search">
                 <i class="bi bi-search"></i>
             </button>
-            <input class="form-control" type="search" placeholder="Search for courses, articles, skills..."
-                aria-label="Search">
+            <input class="form-control" type="search" name="q" value="{{ query|default:'' }}"
+                placeholder="Search for courses, articles, skills..." aria-label="Search">
         </form>
 
         <div class="d-flex flex-column gap-3">

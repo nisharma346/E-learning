@@ -82,6 +82,7 @@ TEMPLATES = [
                 'django.template.context_processors.csrf',
                 'django.contrib.auth.context_processors.auth',
                 'django.contrib.messages.context_processors.messages',
+                'skill_global.context_processors.contact_information',
             ],
         },
     },
@@ -146,6 +147,14 @@ MEDIA_ROOT = BASE_DIR / 'media'
 # In Development: Console Email Backend (Logs sent emails to terminal/console)
 EMAIL_BACKEND = 'django.core.mail.backends.console.EmailBackend'
 DEFAULT_FROM_EMAIL = 'Skill Global <noreply@skillglobal.com>'
+
+# Contact page location and office hours can be overridden with environment variables.
+CONTACT_LOCATION = os.environ.get('CONTACT_LOCATION', 'Hyderabad, India')
+CONTACT_MAP_QUERY = os.environ.get('CONTACT_MAP_QUERY', CONTACT_LOCATION)
+CONTACT_WORKING_HOURS = os.environ.get(
+    'CONTACT_WORKING_HOURS',
+    'Please contact us for current hours',
+)
 
 # For Production (Gmail / SMTP):
 # EMAIL_BACKEND = 'django.core.mail.backends.smtp.EmailBackend'

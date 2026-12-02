@@ -1,33 +1,158 @@
 {% extends 'base.html' %}
 {% load static %}
 
-{% block title %}Contact | Skill Global{% endblock %}
+{% block title %}{{ page_title|default:"Contact" }} | Skill Global{% endblock %}
+
+{% block extra_css %}
+<link href="{% static 'css/contact.css' %}" rel="stylesheet">
+{% endblock %}
 
 {% block content %}
-<section class="py-5 bg-light">
+<section class="contact-section bg-light">
     <div class="container">
-        <div class="text-center mb-5">
-            <span class="text-uppercase text-primary fw-semibold">Contact</span>
-            <h2 class="mt-3cd ">Get in touch with Skill Global.</h2>
-            <p class="text-muted mx-auto mt-3" style="max-width: 700px;">
-                Reach out for course inquiries, mentorship support, or partnership opportunities.
-            </p>
+        {% if messages %}
+        <div class="mb-4" aria-live="polite">
+            {% for message in messages %}
+            <div class="alert alert-success mb-0" role="status">{{ message }}</div>
+            {% endfor %}
         </div>
+        {% endif %}
 
-        <div class="row justify-content-center">
-            <div class="col-lg-8">
-                <div class="card border-0 shadow-sm">
+        <div class="row contact-layout g-4">
+            <div class="col-lg-5">
+                <h2 class="contact-section-heading">Contact details</h2>
+                <div class="row contact-details-grid g-3">
+                    <div class="col-sm-6">
+                        <article class="contact-detail-card h-100">
+                            <span class="contact-detail-icon" aria-hidden="true"><i class="bi bi-envelope"></i></span>
+                            <div>
+                                <h3>Email</h3>
+                                {% if contact_information.email %}
+                                <a href="mailto:{{ contact_information.email }}">{{ contact_information.email }}</a>
+                                {% else %}
+                                <p>Email not provided.</p>
+                                {% endif %}
+                            </div>
+                        </article>
+                    </div>
+                    <div class="col-sm-6">
+                        <article class="contact-detail-card h-100">
+                            <span class="contact-detail-icon" aria-hidden="true"><i class="bi bi-telephone"></i></span>
+                            <div>
+                                <h3>Phone</h3>
+                                {% if contact_information.phone_number %}
+                                <a href="tel:{{ contact_information.phone_number|cut:' '|cut:'-' }}">{{ contact_information.phone_number }}</a>
+                                {% else %}
+                                <p>Phone number not provided.</p>
+                                {% endif %}
+                            </div>
+                        </article>
+                    </div>
+                    <div class="col-sm-6">
+                        <article class="contact-detail-card h-100">
+                            <span class="contact-detail-icon" aria-hidden="true"><i class="bi bi-whatsapp"></i></span>
+                            <div>
+                                <h3>WhatsApp</h3>
+                                {% if contact_information.whatsapp_number %}
+                                <a href="https://wa.me/{{ contact_information.whatsapp_number|cut:' '|cut:'+'|cut:'-' }}">{{ contact_information.whatsapp_number }}</a>
+                                {% else %}
+                                <p>WhatsApp number not provided.</p>
+                                {% endif %}
+                            </div>
+                        </article>
+                    </div>
+                    <div class="col-sm-6">
+                        <article class="contact-detail-card h-100">
+                            <span class="contact-detail-icon" aria-hidden="true"><i class="bi bi-geo-alt"></i></span>
+                            <div>
+                                <h3>Office location</h3>
+                                <p>{{ contact_information.office_address|default:"Office address not provided."|linebreaksbr }}</p>
+                            </div>
+                        </article>
+                    </div>
+                    <div class="col-sm-6">
+                        <article class="contact-detail-card h-100">
+                            <span class="contact-detail-icon" aria-hidden="true"><i class="bi bi-clock"></i></span>
+                            <div>
+                                <h3>Working hours</h3>
+                                <p>{{ contact_information.office_hours|default:"Office hours not provided."|linebreaksbr }}</p>
+                            </div>
+                        </article>
+                    </div>
+                </div>
+            </div>
+            <div class="col-lg-7">
+                <div class="card contact-card border-0 shadow-sm">
                     <div class="card-body">
-                        <h5 class="card-title">Contact Information</h5>
-                        <p class="card-text">Email: <a href="mailto:hello@skillglobal.com">hello@skillglobal.com</a></p>
-                        <p class="card-text">Phone: <a href="tel:+919876543210">+91 98765 43210</a></p>
-                        <p class="card-text">Location: Hyderabad, India</p>
-                        <p class="card-text">We’re here to help you discover the right course, mentor, or growth path.
-                        </p>
+                        <h5 class="card-title">Send us a message</h5>
+                        <form method="post" class="contact-form">
+                            {% csrf_token %}
+                            {% if form.non_field_errors %}
+                            <div class="alert alert-danger" role="alert">
+                                {% for error in form.non_field_errors %}{{ error }}{% endfor %}
+                            </div>
+                            {% endif %}
+
+                            <div class="row g-3">
+                                <div class="col-md-6">
+                                    <label class="form-label" for="{{ form.name.id_for_label }}">{{ form.name.label }}</label>
+                                    {{ form.name }}
+                                    {% for error in form.name.errors %}
+                                    <div class="invalid-feedback d-block">{{ error }}</div>
+                                    {% endfor %}
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label" for="{{ form.email.id_for_label }}">{{ form.email.label }}</label>
+                                    {{ form.email }}
+                                    {% for error in form.email.errors %}
+                                    <div class="invalid-feedback d-block">{{ error }}</div>
+                                    {% endfor %}
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label" for="{{ form.phone.id_for_label }}">{{ form.phone.label }}</label>
+                                    {{ form.phone }}
+                                    {% for error in form.phone.errors %}
+                                    <div class="invalid-feedback d-block">{{ error }}</div>
+                                    {% endfor %}
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label" for="{{ form.subject.id_for_label }}">{{ form.subject.label }}</label>
+                                    {{ form.subject }}
+                                    {% for error in form.subject.errors %}
+                                    <div class="invalid-feedback d-block">{{ error }}</div>
+                                    {% endfor %}
+                                </div>
+                                <div class="col-12">
+                                    <label class="form-label" for="{{ form.message.id_for_label }}">{{ form.message.label }}</label>
+                                    {{ form.message }}
+                                    {% for error in form.message.errors %}
+                                    <div class="invalid-feedback d-block">{{ error }}</div>
+                                    {% endfor %}
+                                </div>
+                            </div>
+                            <button type="submit" class="btn contact-submit mt-3">Send message</button>
+                        </form>
                     </div>
                 </div>
             </div>
         </div>
+
+        <section class="contact-map-section" aria-labelledby="contact-map-heading">
+            <h2 id="contact-map-heading" class="contact-section-heading">Find us</h2>
+            <div class="contact-map-frame">
+                {% if contact_information.google_maps_embed_url %}
+                <iframe
+                    src="{{ contact_information.google_maps_embed_url }}"
+                    title="Map showing {{ contact_information.office_address|default:'our office' }}"
+                    loading="lazy"
+                    referrerpolicy="no-referrer-when-downgrade"
+                    allowfullscreen>
+                </iframe>
+                {% else %}
+                <p class="p-3 mb-0">Map embed is not configured.</p>
+                {% endif %}
+            </div>
+        </section>
     </div>
 </section>
 {% endblock %}
