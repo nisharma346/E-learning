@@ -11,25 +11,34 @@ https://docs.djangoproject.com/en/6.0/ref/settings/
 """
 
 # First Changes
-import os 
+import os
 from pathlib import Path
-try:
-    from dotenv import load_dotenv
-    load_dotenv()
-except ImportError:
-    pass
+
+from decouple import config
+from django.core.exceptions import ImproperlyConfigured
 
 
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
 
+_REQUIRED_SECRET_VARIABLES = ('SECRET_KEY', 'RAZORPAY_KEY_ID', 'RAZORPAY_KEY_SECRET')
+_MISSING_SECRET_VARIABLES = [
+    name for name in _REQUIRED_SECRET_VARIABLES if not config(name, default='')
+]
+if _MISSING_SECRET_VARIABLES:
+    raise ImproperlyConfigured(
+        'Missing required environment variable(s): '
+        + ', '.join(_MISSING_SECRET_VARIABLES)
+    )
+
+
 
 # Quick-start development settings - unsuitable for production
 # See https://docs.djangoproject.com/en/6.0/howto/deployment/checklist/
 
 # SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = 'django-insecure-**nj1_v0qudh+93myc7=3@+s&l)dn(6a9esk10tz3v$rl#55zc'
+SECRET_KEY = config('SECRET_KEY')
 
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = True
@@ -168,8 +177,8 @@ CONTACT_WORKING_HOURS = os.environ.get(
 # RAZORPAY PAYMENT GATEWAY
 # ===================================
 # Credentials fetched securely from environment variables or .env file
-RAZORPAY_KEY_ID = os.environ.get("RAZORPAY_KEY_ID", "rzp_test_TW4L223HkPwYri")
-RAZORPAY_KEY_SECRET = os.environ.get("RAZORPAY_KEY_SECRET", "iFwCvMxfxSZdJ3HBjFeMrAX4")
+RAZORPAY_KEY_ID = config('RAZORPAY_KEY_ID')
+RAZORPAY_KEY_SECRET = config('RAZORPAY_KEY_SECRET')
 
 
 

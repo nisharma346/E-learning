@@ -587,6 +587,8 @@ class FloatingWidgetsAndEnquiryTests(TestCase):
         self.assertContains(resp, 'href="mailto:support@skillglobal.com"')
         self.assertContains(resp, 'href="tel:+917667034946"')
         self.assertContains(resp, 'href="https://wa.me/917667034946"')
+        self.assertNotContains(resp, 'id="footerNewsletterForm"')
+        self.assertNotContains(resp, '<h4>Newsletter</h4>')
 
     def test_floating_whatsapp_uses_dedicated_whatsapp_number_when_configured(self):
         info = ContactInformation.get_solo()
