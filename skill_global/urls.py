@@ -27,6 +27,7 @@ urlpatterns = [
 ),
     path('testimonials/', views.testimonials, name='testimonials'),
     path('contact/', views.contact, name='contact'),
+    path('enquiry/', views.submit_enquiry, name='submit_enquiry'),
     path('live-classes/', views.live_classes, name='live_classes'),
     path('register/', views.register, name='register'),
     path('login/', views.sign_in, name='login'),

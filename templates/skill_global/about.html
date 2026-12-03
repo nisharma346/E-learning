@@ -336,18 +336,22 @@
     </div>
 </section>
 
-<section class="about-cta-section py-5">
+<section class="about-cta-section">
     <div class="container">
-        <div class="row align-items-center justify-content-between gy-4">
-            <div class="col-lg-7">
-                <h2>Start Your Learning Journey With Skill Global</h2>
-                <p>Whether you are starting your first skill, strengthening your professional capabilities, or preparing
-                    for your next career opportunity, Skill Global is here to help you keep learning, practicing, and
-                    growing.</p>
-            </div>
-            <div class="col-lg-4 d-flex flex-column flex-sm-row gap-3 justify-content-lg-end">
-                <a href="{% url 'courses' %}" class="btn btn-primary btn-lg">Explore Courses</a>
-                <a href="{% url 'register' %}" class="btn btn-outline-primary btn-lg">Join Skill Global</a>
+        <div class="about-cta-card">
+            <div class="row align-items-center gy-4">
+                <div class="col-md-7">
+                    <span class="about-cta-label">YOUR NEXT STEP STARTS HERE</span>
+                    <h2>Build Skills Today. Shape Your Tomorrow.</h2>
+                    <p>Learn practical, career-ready skills and take your next step with confidence. Your growth starts
+                        with what you choose to learn today.</p>
+                </div>
+                <div class="col-md-5">
+                    <div class="about-cta-actions">
+                        <a href="{% url 'courses' %}" class="about-cta-button about-cta-button-primary">Explore Courses</a>
+                        <a href="{% url 'register' %}" class="about-cta-button about-cta-button-secondary">Join Skill Global</a>
+                    </div>
+                </div>
             </div>
         </div>
     </div>

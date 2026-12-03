@@ -9,6 +9,107 @@
     font-weight: 700;
 }
 
+.contact-connect-section {
+    margin-bottom: 2.5rem;
+}
+
+.contact-connect-section > .row {
+    justify-content: center;
+}
+
+.contact-connect-intro {
+    margin-bottom: 1.25rem;
+}
+
+.contact-connect-eyebrow {
+    display: block;
+    margin-bottom: 0.45rem;
+    color: #0d6efd;
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+}
+
+.contact-connect-intro .contact-section-heading {
+    margin-bottom: 0.45rem;
+    font-size: clamp(1.55rem, 3vw, 1.9rem);
+}
+
+.contact-connect-intro p {
+    margin: 0;
+    color: #4b5563;
+    line-height: 1.6;
+}
+
+.contact-connect-card {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    min-height: 240px;
+    padding: 1.4rem;
+    border: 1px solid #e5e7eb;
+    border-radius: 0.9rem;
+    background: #fff;
+    box-shadow: 0 8px 24px rgba(15, 35, 64, 0.06);
+    transition: transform 180ms ease, border-color 180ms ease, box-shadow 180ms ease;
+}
+
+.contact-connect-card:hover,
+.contact-connect-card:focus-within {
+    transform: translateY(-4px);
+    border-color: rgba(13, 110, 253, 0.35);
+    box-shadow: 0 14px 30px rgba(15, 35, 64, 0.12);
+}
+
+.contact-connect-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 3rem;
+    height: 3rem;
+    margin-bottom: 1rem;
+    border-radius: 0.8rem;
+    background: rgba(13, 110, 253, 0.1);
+    color: #0d6efd;
+    font-size: 1.35rem;
+}
+
+.contact-connect-card h3 {
+    margin: 0 0 0.45rem;
+    color: #0f2340;
+    font-size: 1.1rem;
+    font-weight: 700;
+}
+
+.contact-connect-card p {
+    margin: 0 0 1rem;
+    color: #4b5563;
+    font-size: 0.92rem;
+    line-height: 1.6;
+}
+
+.contact-connect-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    margin-top: auto;
+    color: #0d6efd;
+    font-weight: 700;
+    text-decoration: none;
+    transition: color 180ms ease, gap 180ms ease;
+}
+
+.contact-connect-link:hover {
+    gap: 0.6rem;
+    color: #0f2340;
+}
+
+.contact-connect-link:focus-visible {
+    border-radius: 0.2rem;
+    outline: 3px solid rgba(13, 110, 253, 0.35);
+    outline-offset: 3px;
+}
+
 .contact-details-grid {
     margin-bottom: 0;
 }

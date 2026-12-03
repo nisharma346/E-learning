@@ -84,6 +84,23 @@ class ContactMessageTests(TestCase):
         self.assertContains(response, 'https://facebook.com/skillglobal')
         self.assertContains(response, 'https://instagram.com/skillglobal')
         self.assertContains(response, 'https://linkedin.com/company/skillglobal')
+        response_html = response.content.decode()
+        self.assertRegex(
+            response_html,
+            r'<a class="contact-connect-link" href="https://wa\.me/15550101"[^>]*target="_blank" rel="noopener noreferrer"',
+        )
+        self.assertRegex(
+            response_html,
+            r'<a class="contact-connect-link" href="https://instagram\.com/skillglobal"[^>]*target="_blank" rel="noopener noreferrer"',
+        )
+        self.assertRegex(
+            response_html,
+            r'<a class="contact-connect-link" href="mailto:team@example\.com"[^>]*aria-label="Send an email to Skill Global"',
+        )
+        self.assertContains(response, 'href="mailto:team@example.com"')
+        self.assertContains(response, 'Chat Now')
+        self.assertContains(response, 'Visit Profile')
+        self.assertContains(response, 'Send Email')
 
     def test_contact_page_has_safe_fallbacks_for_empty_fields(self):
         contact_information = ContactInformation.get_solo()
@@ -107,6 +124,10 @@ class ContactMessageTests(TestCase):
         self.assertContains(response, 'Office hours not provided.')
         self.assertContains(response, 'Map embed is not configured.')
         self.assertNotContains(response, '<iframe')
+        self.assertNotContains(response, 'aria-label="Chat with Skill Global on WhatsApp"')
+        self.assertNotContains(response, 'aria-label="Visit Skill Global on Instagram"')
+        self.assertNotContains(response, 'aria-label="Send an email to Skill Global"')
+        self.assertNotContains(response, 'id="contact-connect-heading"')
 
     def test_contact_information_save_keeps_a_single_record(self):
         original = ContactInformation.get_solo()
@@ -565,3 +586,66 @@ class WebsiteBugRegressionTests(TestCase):
         self.user.refresh_from_db()
         self.assertEqual(self.user.phone, '9876501234')
         self.assertTrue(self.user.check_password('NewPassword123'))
+
+
+class FloatingWidgetsAndEnquiryTests(TestCase):
+    def test_floating_buttons_render_with_phone_fallback_for_whatsapp(self):
+        info = ContactInformation.get_solo()
+        info.phone_number = '+91 7667034946'
+        info.whatsapp_number = ''
+        info.save()
+
+        resp = self.client.get(reverse('home'))
+        self.assertEqual(resp.status_code, 200)
+        self.assertContains(resp, 'Enquire Now')
+        self.assertContains(resp, 'id="enquiryModal"')
+        self.assertContains(resp, 'href="tel:+917667034946"')
+        self.assertContains(resp, 'href="https://wa.me/917667034946"')
+
+    def test_floating_whatsapp_uses_dedicated_whatsapp_number_when_configured(self):
+        info = ContactInformation.get_solo()
+        info.phone_number = '+91 7667034946'
+        info.whatsapp_number = '+91 98765 00000'
+        info.save()
+
+        resp = self.client.get(reverse('courses'))
+        self.assertEqual(resp.status_code, 200)
+        self.assertContains(resp, 'href="tel:+917667034946"')
+        self.assertContains(resp, 'href="https://wa.me/919876500000"')
+
+    def test_ajax_enquiry_submission_saves_contact_message(self):
+        resp = self.client.post(
+            reverse('submit_enquiry'),
+            {
+                'name': 'Aman Verma',
+                'email': 'aman@example.com',
+                'phone': '9876543210',
+                'subject': 'Python Bootcamp',
+                'message': 'Please share batch timings and fee details.',
+            },
+            HTTP_X_REQUESTED_WITH='XMLHttpRequest',
+        )
+        self.assertEqual(resp.status_code, 200)
+        data = resp.json()
+        self.assertTrue(data['success'])
+        saved = ContactMessage.objects.get(email='aman@example.com')
+        self.assertEqual(saved.subject, 'Python Bootcamp')
+        self.assertEqual(saved.phone, '9876543210')
+
+    def test_ajax_enquiry_submission_returns_errors_on_invalid_input(self):
+        resp = self.client.post(
+            reverse('submit_enquiry'),
+            {
+                'name': '',
+                'email': 'invalid-email',
+                'subject': '',
+                'message': '',
+            },
+            HTTP_X_REQUESTED_WITH='XMLHttpRequest',
+        )
+        self.assertEqual(resp.status_code, 400)
+        data = resp.json()
+        self.assertFalse(data['success'])
+        self.assertIn('name', data['errors'])
+        self.assertIn('email', data['errors'])
+        self.assertFalse(ContactMessage.objects.exists())

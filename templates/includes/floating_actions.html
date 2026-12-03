@@ -1,0 +1,110 @@
+<!-- Floating Bottom-Left Enquire Now Button -->
+<button type="button"
+        class="floating-enquire-btn"
+        data-bs-toggle="modal"
+        data-bs-target="#enquiryModal"
+        aria-label="Enquire Now">
+    <i class="bi bi-chat-square-text" aria-hidden="true"></i>
+    <span>Enquire Now</span>
+</button>
+
+<!-- Floating Bottom-Right Call & WhatsApp Buttons -->
+<div class="floating-contact-stack" aria-label="Quick Contact Actions">
+    <a href="{% if floating_phone_href %}tel:{{ floating_phone_href }}{% else %}{% url 'contact' %}{% endif %}"
+       class="floating-circle-btn floating-call-btn"
+       aria-label="Call Skill Global"
+       title="{% if contact_information.phone_number %}Call {{ contact_information.phone_number }}{% else %}Contact Us{% endif %}">
+        <i class="bi bi-telephone-fill" aria-hidden="true"></i>
+    </a>
+    <a href="{% if floating_whatsapp_digits %}https://wa.me/{{ floating_whatsapp_digits }}{% else %}{% url 'contact' %}{% endif %}"
+       {% if floating_whatsapp_digits %}target="_blank" rel="noopener noreferrer"{% endif %}
+       class="floating-circle-btn floating-whatsapp-btn"
+       aria-label="WhatsApp Support"
+       title="Chat on WhatsApp">
+        <i class="bi bi-whatsapp" aria-hidden="true"></i>
+    </a>
+</div>
+
+<!-- Enquiry Modal -->
+<div class="modal fade enquiry-modal" id="enquiryModal" tabindex="-1" aria-labelledby="enquiryModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <div>
+                    <h5 class="modal-title" id="enquiryModalLabel">Enquire Now</h5>
+                    <p class="modal-subtitle">Have a question about courses or admissions? Send us a quick enquiry.</p>
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div id="floatingEnquiryAlert" class="alert d-none" role="alert"></div>
+                <form id="floatingEnquiryForm" method="post" action="{% url 'submit_enquiry' %}" novalidate>
+                    {% csrf_token %}
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label for="enquiryName" class="form-label">Full Name <span class="text-danger">*</span></label>
+                            <input type="text"
+                                   class="form-control"
+                                   id="enquiryName"
+                                   name="name"
+                                   maxlength="150"
+                                   value="{% if request.user.is_authenticated %}{{ request.user.full_name|default:'' }}{% endif %}"
+                                   placeholder="Your name"
+                                   required>
+                            <div class="invalid-feedback d-none enquiry-field-error" data-enquiry-error="name"></div>
+                        </div>
+                        <div class="col-md-6">
+                            <label for="enquiryEmail" class="form-label">Email <span class="text-danger">*</span></label>
+                            <input type="email"
+                                   class="form-control"
+                                   id="enquiryEmail"
+                                   name="email"
+                                   value="{% if request.user.is_authenticated %}{{ request.user.email|default:'' }}{% endif %}"
+                                   placeholder="you@example.com"
+                                   required>
+                            <div class="invalid-feedback d-none enquiry-field-error" data-enquiry-error="email"></div>
+                        </div>
+                        <div class="col-md-6">
+                            <label for="enquiryPhone" class="form-label">Phone (optional)</label>
+                            <input type="tel"
+                                   class="form-control"
+                                   id="enquiryPhone"
+                                   name="phone"
+                                   maxlength="20"
+                                   value="{% if request.user.is_authenticated %}{{ request.user.phone|default:'' }}{% endif %}"
+                                   placeholder="+91 98765 43210">
+                            <div class="invalid-feedback d-none enquiry-field-error" data-enquiry-error="phone"></div>
+                        </div>
+                        <div class="col-md-6">
+                            <label for="enquirySubject" class="form-label">Subject / Course <span class="text-danger">*</span></label>
+                            <input type="text"
+                                   class="form-control"
+                                   id="enquirySubject"
+                                   name="subject"
+                                   maxlength="200"
+                                   placeholder="e.g. Course fees, syllabus"
+                                   required>
+                            <div class="invalid-feedback d-none enquiry-field-error" data-enquiry-error="subject"></div>
+                        </div>
+                        <div class="col-12">
+                            <label for="enquiryMessage" class="form-label">Message <span class="text-danger">*</span></label>
+                            <textarea class="form-control"
+                                      id="enquiryMessage"
+                                      name="message"
+                                      rows="3"
+                                      placeholder="Tell us what you are looking for..."
+                                      required></textarea>
+                            <div class="invalid-feedback d-none enquiry-field-error" data-enquiry-error="message"></div>
+                        </div>
+                    </div>
+                    <div class="d-flex justify-content-end gap-2 mt-4">
+                        <button type="button" class="btn btn-outline-secondary rounded-pill px-4" data-bs-dismiss="modal">Close</button>
+                        <button type="submit" id="floatingEnquirySubmitBtn" class="btn enquiry-submit-btn">
+                            <i class="bi bi-send me-1" aria-hidden="true"></i>Submit Enquiry
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>

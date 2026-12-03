@@ -1,0 +1,154 @@
+.floating-enquire-btn {
+    position: fixed;
+    left: 22px;
+    bottom: 22px;
+    z-index: 1040;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.55rem;
+    background: #9b0000;
+    color: #ffffff;
+    border: none;
+    border-radius: 999px;
+    padding: 0.72rem 1.35rem;
+    font-size: 0.94rem;
+    font-weight: 600;
+    line-height: 1.2;
+    box-shadow: 0 10px 25px rgba(155, 0, 0, 0.32);
+    cursor: pointer;
+    transition: background-color 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.floating-enquire-btn:hover,
+.floating-enquire-btn:focus-visible {
+    background: #7c0000;
+    color: #ffffff;
+    transform: translateY(-2px);
+    box-shadow: 0 14px 28px rgba(155, 0, 0, 0.42);
+    outline: none;
+}
+
+.floating-contact-stack {
+    position: fixed;
+    right: 22px;
+    bottom: 22px;
+    z-index: 1040;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+}
+
+.floating-circle-btn {
+    width: 52px;
+    height: 52px;
+    border-radius: 50%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: #ffffff;
+    font-size: 1.35rem;
+    text-decoration: none;
+    box-shadow: 0 10px 24px rgba(15, 23, 42, 0.24);
+    transition: transform 0.2s ease, box-shadow 0.2s ease, filter 0.2s ease;
+}
+
+.floating-circle-btn:hover,
+.floating-circle-btn:focus-visible {
+    color: #ffffff;
+    transform: translateY(-2px) scale(1.04);
+    box-shadow: 0 14px 28px rgba(15, 23, 42, 0.32);
+    filter: brightness(0.95);
+    outline: none;
+}
+
+.floating-call-btn {
+    background: #1d9bf0;
+}
+
+.floating-whatsapp-btn {
+    background: #25d366;
+    font-size: 1.5rem;
+}
+
+.enquiry-modal .modal-content {
+    border: 0;
+    border-radius: 18px;
+    overflow: hidden;
+    box-shadow: 0 24px 48px rgba(15, 35, 64, 0.24);
+}
+
+.enquiry-modal .modal-header {
+    background: linear-gradient(135deg, #0f2340 0%, #1b365d 100%);
+    color: #ffffff;
+    border-bottom: none;
+    padding: 1.25rem 1.5rem;
+}
+
+.enquiry-modal .modal-title {
+    font-weight: 700;
+    font-size: 1.15rem;
+}
+
+.enquiry-modal .modal-subtitle {
+    font-size: 0.85rem;
+    color: rgba(255, 255, 255, 0.8);
+    margin: 0.2rem 0 0;
+}
+
+.enquiry-modal .btn-close {
+    filter: invert(1) grayscale(100%) brightness(200%);
+}
+
+.enquiry-modal .modal-body {
+    padding: 1.5rem;
+}
+
+.enquiry-submit-btn {
+    background: #9b0000;
+    border-color: #9b0000;
+    color: #ffffff;
+    font-weight: 600;
+    border-radius: 999px;
+    padding: 0.65rem 1.5rem;
+    transition: background-color 0.2s ease, transform 0.2s ease;
+}
+
+.enquiry-submit-btn:hover,
+.enquiry-submit-btn:focus {
+    background: #7c0000;
+    border-color: #7c0000;
+    color: #ffffff;
+}
+
+@media (max-width: 575.98px) {
+    .floating-enquire-btn {
+        left: 14px;
+        bottom: 14px;
+        padding: 0.62rem 1.05rem;
+        font-size: 0.86rem;
+    }
+
+    .floating-contact-stack {
+        right: 14px;
+        bottom: 14px;
+        gap: 10px;
+    }
+
+    .floating-circle-btn {
+        width: 46px;
+        height: 46px;
+        font-size: 1.2rem;
+    }
+
+    .floating-whatsapp-btn {
+        font-size: 1.35rem;
+    }
+}
+
+@media print {
+    .floating-enquire-btn,
+    .floating-contact-stack {
+        display: none !important;
+    }
+}

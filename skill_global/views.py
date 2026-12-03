@@ -10,6 +10,8 @@ from django.urls import reverse
 from django.utils import timezone
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.csrf import ensure_csrf_cookie
+from django.views.decorators.http import require_POST
+from .context_processors import digits_only
 from .models import (
     About,
     ContactInformation,
@@ -866,6 +868,7 @@ def article_detail(request, slug):
 
 def contact(request):
     contact_information = ContactInformation.get_solo()
+    whatsapp_number_digits = digits_only(contact_information.whatsapp_number)
 
     if request.method == 'POST':
         form = ContactMessageForm(request.POST)
@@ -882,8 +885,45 @@ def contact(request):
         or 'Get in touch with Skill Global for questions, partnerships, and learning support.',
         'form': form,
         'contact_information': contact_information,
+        'whatsapp_number_digits': whatsapp_number_digits,
     }
     return render(request, 'skill_global/contact.html', context)
+
+
+@require_POST
+def submit_enquiry(request):
+    """Handle floating Enquire Now modal submissions and save them as ContactMessage."""
+    form = ContactMessageForm(request.POST)
+    is_ajax = (
+        request.headers.get('x-requested-with') == 'XMLHttpRequest'
+        or 'application/json' in request.headers.get('accept', '')
+    )
+
+    if form.is_valid():
+        form.save()
+        success_message = (
+            'Thank you! Your enquiry has been submitted successfully. '
+            'Our team will get back to you soon.'
+        )
+        if is_ajax:
+            return JsonResponse({'success': True, 'message': success_message})
+        messages.success(request, success_message)
+    else:
+        if is_ajax:
+            return JsonResponse(
+                {'success': False, 'errors': form.errors},
+                status=400,
+            )
+        messages.error(request, 'Please fill in all required enquiry fields correctly.')
+
+    referer = request.META.get('HTTP_REFERER', '')
+    if referer and url_has_allowed_host_and_scheme(
+        referer,
+        allowed_hosts={request.get_host()},
+        require_https=request.is_secure(),
+    ):
+        return redirect(referer)
+    return redirect('home')
 
 
 def register(request):
