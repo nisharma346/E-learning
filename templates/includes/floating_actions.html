@@ -8,8 +8,14 @@
     <span>Enquire Now</span>
 </button>
 
-<!-- Floating Bottom-Right Call & WhatsApp Buttons -->
+<!-- Floating Bottom-Right Email, Call & WhatsApp Buttons -->
 <div class="floating-contact-stack" aria-label="Quick Contact Actions">
+    <a href="{% if contact_information.email %}mailto:{{ contact_information.email }}{% else %}{% url 'contact' %}{% endif %}"
+       class="floating-circle-btn floating-email-btn"
+       aria-label="Email Support"
+       title="{% if contact_information.email %}Email {{ contact_information.email }}{% else %}Email Us{% endif %}">
+        <i class="bi bi-envelope-fill" aria-hidden="true"></i>
+    </a>
     <a href="{% if floating_phone_href %}tel:{{ floating_phone_href }}{% else %}{% url 'contact' %}{% endif %}"
        class="floating-circle-btn floating-call-btn"
        aria-label="Call Skill Global"

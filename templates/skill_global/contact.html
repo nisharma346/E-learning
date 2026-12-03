@@ -18,59 +18,6 @@
         </div>
         {% endif %}
 
-        {% if whatsapp_number_digits or contact_information.instagram_url or contact_information.email %}
-        <section class="contact-connect-section" aria-labelledby="contact-connect-heading">
-            <div class="contact-connect-intro">
-                <span class="contact-connect-eyebrow">WE'RE HERE TO HELP</span>
-                <h2 id="contact-connect-heading" class="contact-section-heading">Connect With Us</h2>
-                <p>Choose the way that works best for you. We would love to hear from you.</p>
-            </div>
-            <div class="row g-3">
-                {% if whatsapp_number_digits %}
-                <div class="col-md-4">
-                    <article class="contact-connect-card h-100">
-                        <span class="contact-connect-icon" aria-hidden="true"><i class="bi bi-whatsapp"></i></span>
-                        <h3>WhatsApp</h3>
-                        <p>Have a quick question? Start a conversation with our team.</p>
-                        <a class="contact-connect-link" href="https://wa.me/{{ whatsapp_number_digits }}"
-                            target="_blank" rel="noopener noreferrer"
-                            aria-label="Chat with Skill Global on WhatsApp">
-                            Chat Now <i class="bi bi-arrow-up-right" aria-hidden="true"></i>
-                        </a>
-                    </article>
-                </div>
-                {% endif %}
-                {% if contact_information.instagram_url %}
-                <div class="col-md-4">
-                    <article class="contact-connect-card h-100">
-                        <span class="contact-connect-icon" aria-hidden="true"><i class="bi bi-instagram"></i></span>
-                        <h3>Instagram</h3>
-                        <p>Follow Skill Global for updates, inspiration, and learning tips.</p>
-                        <a class="contact-connect-link" href="{{ contact_information.instagram_url }}"
-                            target="_blank" rel="noopener noreferrer"
-                            aria-label="Visit Skill Global on Instagram">
-                            Visit Profile <i class="bi bi-arrow-up-right" aria-hidden="true"></i>
-                        </a>
-                    </article>
-                </div>
-                {% endif %}
-                {% if contact_information.email %}
-                <div class="col-md-4">
-                    <article class="contact-connect-card h-100">
-                        <span class="contact-connect-icon" aria-hidden="true"><i class="bi bi-envelope"></i></span>
-                        <h3>Email</h3>
-                        <p>Send us a note and our team will be glad to help.</p>
-                        <a class="contact-connect-link" href="mailto:{{ contact_information.email }}"
-                            aria-label="Send an email to Skill Global">
-                            Send Email <i class="bi bi-arrow-up-right" aria-hidden="true"></i>
-                        </a>
-                    </article>
-                </div>
-                {% endif %}
-            </div>
-        </section>
-        {% endif %}
-
         <div class="row contact-layout g-4">
             <div class="col-lg-5">
                 <h2 class="contact-section-heading">Contact details</h2>

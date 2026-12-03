@@ -84,23 +84,7 @@ class ContactMessageTests(TestCase):
         self.assertContains(response, 'https://facebook.com/skillglobal')
         self.assertContains(response, 'https://instagram.com/skillglobal')
         self.assertContains(response, 'https://linkedin.com/company/skillglobal')
-        response_html = response.content.decode()
-        self.assertRegex(
-            response_html,
-            r'<a class="contact-connect-link" href="https://wa\.me/15550101"[^>]*target="_blank" rel="noopener noreferrer"',
-        )
-        self.assertRegex(
-            response_html,
-            r'<a class="contact-connect-link" href="https://instagram\.com/skillglobal"[^>]*target="_blank" rel="noopener noreferrer"',
-        )
-        self.assertRegex(
-            response_html,
-            r'<a class="contact-connect-link" href="mailto:team@example\.com"[^>]*aria-label="Send an email to Skill Global"',
-        )
-        self.assertContains(response, 'href="mailto:team@example.com"')
-        self.assertContains(response, 'Chat Now')
-        self.assertContains(response, 'Visit Profile')
-        self.assertContains(response, 'Send Email')
+        self.assertNotContains(response, 'id="contact-connect-heading"')
 
     def test_contact_page_has_safe_fallbacks_for_empty_fields(self):
         contact_information = ContactInformation.get_solo()
@@ -591,6 +575,7 @@ class WebsiteBugRegressionTests(TestCase):
 class FloatingWidgetsAndEnquiryTests(TestCase):
     def test_floating_buttons_render_with_phone_fallback_for_whatsapp(self):
         info = ContactInformation.get_solo()
+        info.email = 'support@skillglobal.com'
         info.phone_number = '+91 7667034946'
         info.whatsapp_number = ''
         info.save()
@@ -599,6 +584,7 @@ class FloatingWidgetsAndEnquiryTests(TestCase):
         self.assertEqual(resp.status_code, 200)
         self.assertContains(resp, 'Enquire Now')
         self.assertContains(resp, 'id="enquiryModal"')
+        self.assertContains(resp, 'href="mailto:support@skillglobal.com"')
         self.assertContains(resp, 'href="tel:+917667034946"')
         self.assertContains(resp, 'href="https://wa.me/917667034946"')
 

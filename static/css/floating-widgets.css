@@ -62,6 +62,10 @@
     outline: none;
 }
 
+.floating-email-btn {
+    background: #ea4335;
+}
+
 .floating-call-btn {
     background: #1d9bf0;
 }
