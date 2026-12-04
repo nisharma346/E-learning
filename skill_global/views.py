@@ -31,6 +31,7 @@ from django.conf import settings
 from django.http import JsonResponse
 from django.core.mail import send_mail
 from django.db import transaction
+from django.db.models import F
 from django.contrib.auth.decorators import login_required
 from .forms import ContactMessageForm
 
@@ -418,9 +419,9 @@ def course_enroll(request, slug):
         print(f"Amount: INR {final_amount}")
         print("="*60 + "\n")
 
-        use_test_gateway = settings.DEBUG and (
-            enrollment_settings.payment_gateway_mode == EnrollmentSettings.GATEWAY_TEST
-            or request.POST.get('quick_test_confirm') == '1'
+        use_test_gateway = (
+            settings.DEBUG
+            and enrollment_settings.payment_gateway_mode == EnrollmentSettings.GATEWAY_TEST
         )
         if use_test_gateway:
             success_url = _confirm_test_enrollment(enrollment)
@@ -480,17 +481,14 @@ def course_enroll(request, slug):
                     err_msg = (
                         'Razorpay Authentication Failed: The configured RAZORPAY_KEY_ID / '
                         'RAZORPAY_KEY_SECRET are invalid or expired. Update them in .env or '
-                        'settings.py, switch Payment Gateway Mode to Local Test Mode in Admin, '
-                        'or use Quick Test Payment below to continue testing.'
+                        'settings.py, or switch Payment Gateway Mode to Local Test Mode in Admin.'
                     )
                 else:
                     err_msg = raw_err
-                test_confirm_url = reverse('test_confirm_payment', kwargs={'enrollment_id': enrollment.enrollment_id})
                 return JsonResponse(
                     {
                         'success': False,
                         'error': err_msg,
-                        'test_confirm_url': test_confirm_url,
                     },
                     status=500,
                 )
@@ -551,6 +549,18 @@ def payment_failed(request):
         ),
     }
     return render(request, 'skill_global/payment_failed.html', context)
+
+
+def _mark_enrollment_failed_if_pending(enrollment):
+    return CourseEnrollment.objects.filter(
+        pk=enrollment.pk,
+        payment_status='Pending',
+        order_status='Pending',
+    ).update(
+        payment_status='Failed',
+        order_status='Cancelled',
+        updated_at=timezone.now(),
+    )
 
 
 def razorpay_verify(request):
@@ -624,17 +634,65 @@ def razorpay_verify(request):
         if int(payment.get('amount', 0)) != expected_amount:
             raise ValueError('Razorpay payment amount mismatch.')
 
-        if payment.get('status') not in ['captured', 'authorized']:
-            raise ValueError(
-                f"Unexpected Razorpay payment status: {payment.get('status')}"
+        payment_status = payment.get('status')
+        if payment_status in {'authorized', 'created', 'pending'}:
+            return JsonResponse(
+                {
+                    'success': False,
+                    'pending': True,
+                    'error': 'Payment is not captured yet. Please wait for verification.',
+                },
+                status=202,
+            )
+        if payment_status == 'failed':
+            _mark_enrollment_failed_if_pending(enrollment)
+            return JsonResponse(
+                {'success': False, 'error': 'Razorpay payment failed.'},
+                status=402,
+            )
+        if payment_status != 'captured':
+            logger.warning(
+                'Razorpay payment returned unsupported status for enrollment %s: %s',
+                enrollment.enrollment_id,
+                payment_status,
+            )
+            return JsonResponse(
+                {'success': False, 'error': 'Payment status could not be verified.'},
+                status=400,
             )
 
         with transaction.atomic():
-            enrollment.razorpay_payment_id = razorpay_payment_id
-            enrollment.razorpay_signature = razorpay_signature
-            enrollment.payment_status = 'Paid'
-            enrollment.order_status = 'Confirmed'
-            enrollment.save()
+            transitioned = CourseEnrollment.objects.filter(
+                pk=enrollment.pk,
+                payment_status='Pending',
+                order_status='Pending',
+            ).update(
+                razorpay_payment_id=razorpay_payment_id,
+                razorpay_signature=razorpay_signature,
+                payment_status='Paid',
+                order_status='Confirmed',
+                updated_at=timezone.now(),
+            )
+            if transitioned and enrollment.coupon_id:
+                Coupon.objects.filter(pk=enrollment.coupon_id).update(
+                    used_count=F('used_count') + 1,
+                )
+
+        if not transitioned:
+            enrollment.refresh_from_db()
+            if enrollment.payment_status == 'Paid' and enrollment.order_status == 'Confirmed':
+                return JsonResponse({'success': True, 'redirect_url': reverse(
+                    'enrollment_success', kwargs={'enrollment_id': enrollment.enrollment_id}
+                )})
+            return JsonResponse(
+                {'success': False, 'pending': True, 'error': 'Enrollment is not pending verification.'},
+                status=409,
+            )
+
+        enrollment.razorpay_payment_id = razorpay_payment_id
+        enrollment.razorpay_signature = razorpay_signature
+        enrollment.payment_status = 'Paid'
+        enrollment.order_status = 'Confirmed'
         
         logger.info(
             'Razorpay payment verified: enrollment=%s order_id=%s payment_id=%s',
@@ -642,10 +700,6 @@ def razorpay_verify(request):
             razorpay_order_id,
             razorpay_payment_id,
         )
-        
-        if enrollment.coupon:
-            enrollment.coupon.used_count += 1
-            enrollment.coupon.save(update_fields=['used_count'])
         
         send_enrollment_confirmation_email(enrollment)
 
@@ -660,27 +714,35 @@ def razorpay_verify(request):
             razorpay_order_id,
             razorpay_payment_id,
         )
-        enrollment.payment_status = 'Failed'
-        enrollment.order_status = 'Cancelled'
-        enrollment.save(update_fields=['payment_status', 'order_status', 'updated_at'])
+        _mark_enrollment_failed_if_pending(enrollment)
         return JsonResponse({'success': False, 'error': 'Invalid Razorpay payment signature.'}, status=400)
     except Exception as e:
         logger.exception('Razorpay verification exception for enrollment %s', enrollment.enrollment_id)
-        enrollment.payment_status = 'Failed'
-        enrollment.order_status = 'Cancelled'
-        enrollment.save(update_fields=['payment_status', 'order_status', 'updated_at'])
+        _mark_enrollment_failed_if_pending(enrollment)
         return JsonResponse({'success': False, 'error': 'Payment verification failed. Please try again.'}, status=500)
 
 
 
 @login_required
-@csrf_exempt
+@require_POST
 def test_confirm_payment(request, enrollment_id):
     """Direct Instant Test Payment Confirmation Endpoint"""
     if not settings.DEBUG:
         return JsonResponse({'success': False, 'error': 'Test payments are disabled.'}, status=404)
 
+    enrollment_settings = EnrollmentSettings.get_solo()
+    if enrollment_settings.payment_gateway_mode != EnrollmentSettings.GATEWAY_TEST:
+        return JsonResponse(
+            {'success': False, 'error': 'Local Test Mode is not enabled.'},
+            status=403,
+        )
+
     enrollment = get_object_or_404(CourseEnrollment, enrollment_id=enrollment_id, user=request.user)
+    if enrollment.payment_status != 'Pending' or enrollment.order_status != 'Pending':
+        return JsonResponse(
+            {'success': False, 'error': 'Only pending enrollments can be test-confirmed.'},
+            status=409,
+        )
     
     if request.method == 'POST':
         branch = request.POST.get('detail_branch')
@@ -731,8 +793,17 @@ def test_confirm_payment(request, enrollment_id):
 
 def check_payment_status(request, order_id):
     """API endpoint to poll payment status and auto-redirect main window if paid"""
-    enrollment = CourseEnrollment.objects.filter(razorpay_order_id=order_id).first()
-    if enrollment and enrollment.payment_status == 'Paid' and enrollment.order_status == 'Confirmed':
+    if not request.user.is_authenticated:
+        return JsonResponse({'error': 'Authentication required.'}, status=401)
+
+    enrollment = CourseEnrollment.objects.filter(
+        razorpay_order_id=order_id,
+        user=request.user,
+    ).first()
+    if not enrollment:
+        return JsonResponse({'error': 'Payment status not found.'}, status=404)
+
+    if enrollment.payment_status == 'Paid' and enrollment.order_status == 'Confirmed':
         return JsonResponse({
             'paid': True,
             'redirect_url': reverse('enrollment_success', kwargs={'enrollment_id': enrollment.enrollment_id})

@@ -129,11 +129,6 @@
                     <div id="enrollmentErrorBox" class="alert alert-danger rounded-4 mb-4 d-none" role="alert">
                         <div class="fw-semibold mb-1"><i class="bi bi-exclamation-triangle-fill me-1"></i> Payment Initialization Failed</div>
                         <div id="enrollmentErrorText" class="small mb-0"></div>
-                        <div id="enrollmentTestFallbackWrap" class="mt-3 d-none">
-                            <a href="#" id="enrollmentTestFallbackLink" class="btn btn-sm btn-primary rounded-pill px-3 fw-semibold">
-                                <i class="bi bi-lightning-charge-fill text-warning me-1"></i> Continue with Test Payment (Instant Confirm)
-                            </a>
-                        </div>
                     </div>
 
                     {% if not enrollment_open %}
@@ -321,22 +316,15 @@
                             <div class="mb-2">• <strong>OTP Screen:</strong> Enter <code>123456</code> & click
                                 <strong>Submit/Success</strong>
                             </div>
+                            {% if enrollment_settings.payment_gateway_mode == 'test' %}
                             <div class="pt-2 border-top border-primary border-opacity-25 text-center" id="quickTestPaymentWrap">
-                                {% if enrollment.enrollment_id %}
-                                <a href="{% url 'test_confirm_payment' enrollment.enrollment_id %}"
-                                    id="quickTestPaymentLink"
-                                    class="btn btn-sm btn-outline-primary rounded-pill px-3 fw-semibold">
-                                    <i class="bi bi-lightning-charge-fill text-warning me-1"></i> Quick Test Payment
-                                    (Instant Confirm)
-                                </a>
-                                {% else %}
                                 <button type="button" id="quickTestPaymentBtn"
                                     class="btn btn-sm btn-outline-primary rounded-pill px-3 fw-semibold">
                                     <i class="bi bi-lightning-charge-fill text-warning me-1"></i> Quick Test Payment
                                     (Instant Confirm)
                                 </button>
-                                {% endif %}
                             </div>
+                            {% endif %}
                         </div>
                         {% endif %}
                     </form>
@@ -548,27 +536,19 @@
 
         const enrollmentErrorBox = document.getElementById('enrollmentErrorBox');
         const enrollmentErrorText = document.getElementById('enrollmentErrorText');
-        const enrollmentTestFallbackWrap = document.getElementById('enrollmentTestFallbackWrap');
-        const enrollmentTestFallbackLink = document.getElementById('enrollmentTestFallbackLink');
         const quickTestPaymentBtn = document.getElementById('quickTestPaymentBtn');
 
-        function showEnrollmentError(message, testConfirmUrl) {
+        function showEnrollmentError(message) {
             if (enrollmentErrorBox && enrollmentErrorText) {
                 enrollmentErrorText.textContent = message || 'Failed to initialize payment. Please try again.';
                 enrollmentErrorBox.classList.remove('d-none');
-                if (testConfirmUrl && enrollmentTestFallbackWrap && enrollmentTestFallbackLink) {
-                    enrollmentTestFallbackLink.href = testConfirmUrl;
-                    enrollmentTestFallbackWrap.classList.remove('d-none');
-                } else if (enrollmentTestFallbackWrap) {
-                    enrollmentTestFallbackWrap.classList.add('d-none');
-                }
                 enrollmentErrorBox.scrollIntoView({ behavior: 'smooth', block: 'center' });
             } else {
                 alert(message || 'Failed to initialize payment. Please try again.');
             }
         }
 
-        function submitEnrollment(isQuickTest = false) {
+        function submitEnrollment() {
             if (!enrollmentForm) return;
             if (!enrollmentForm.reportValidity()) return;
 
@@ -581,9 +561,6 @@
             if (quickTestPaymentBtn) quickTestPaymentBtn.disabled = true;
 
             const formData = new FormData(enrollmentForm);
-            if (isQuickTest) {
-                formData.append('quick_test_confirm', '1');
-            }
 
             fetch(window.location.href, {
                 method: 'POST',
@@ -604,7 +581,7 @@
                     } else {
                         if (submitBtn) submitBtn.disabled = false;
                         if (quickTestPaymentBtn) quickTestPaymentBtn.disabled = false;
-                        showEnrollmentError(data.error, data.test_confirm_url);
+                        showEnrollmentError(data.error);
                     }
                 })
                 .catch(err => {
@@ -618,13 +595,13 @@
         if (enrollmentForm) {
             enrollmentForm.addEventListener('submit', function (e) {
                 e.preventDefault();
-                submitEnrollment(false);
+                submitEnrollment();
             });
         }
 
         if (quickTestPaymentBtn) {
             quickTestPaymentBtn.addEventListener('click', function () {
-                submitEnrollment(true);
+                submitEnrollment();
             });
         }
     });

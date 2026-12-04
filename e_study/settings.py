@@ -145,10 +145,9 @@ STATIC_URL = 'static/'
 
 STATICFILES_DIRS = [os.path.join(BASE_DIR, 'static')] ##Fourth Changes
 
-# MEDIA FILES CONFIGURATION - FIX #4: Verified MEDIA_URL and MEDIA_ROOT are correctly configured
-# This allows Django to serve uploaded files (images, documents, etc.) in development
+# Media files can be stored outside the repository by setting SKILLGLOBAL_MEDIA_ROOT.
 MEDIA_URL = '/media/'
-MEDIA_ROOT = BASE_DIR / 'media'
+MEDIA_ROOT = Path(config('SKILLGLOBAL_MEDIA_ROOT', default=str(BASE_DIR / 'media')))
 
 # ===================================
 # EMAIL CONFIGURATION

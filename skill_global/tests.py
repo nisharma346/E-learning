@@ -2,7 +2,7 @@ from unittest.mock import patch
 
 from django.conf import settings
 from django.contrib.admin.models import ADDITION, LogEntry
-from django.test import TestCase
+from django.test import Client, TestCase
 from django.urls import reverse
 
 from .models import (
@@ -11,6 +11,7 @@ from .models import (
     ContactMessage,
     Course,
     CourseEnrollment,
+    Coupon,
     CustomUser,
     EnrollmentBranch,
     EnrollmentSettings,
@@ -207,6 +208,122 @@ class CourseEnrollmentFlowTests(TestCase):
             price=1999,
         )
 
+    def _create_pending_razorpay_enrollment(self, coupon=None):
+        return CourseEnrollment.objects.create(
+            user=self.user,
+            course=self.course,
+            amount=self.course.price,
+            coupon=coupon,
+            razorpay_order_id='order_test_123',
+        )
+
+    def _post_razorpay_callback(self):
+        return self.client.post(
+            reverse('razorpay_verify'),
+            {
+                'razorpay_payment_id': 'pay_test_123',
+                'razorpay_order_id': 'order_test_123',
+                'razorpay_signature': 'signature_test_123',
+            },
+        )
+
+    def test_payment_status_owner_receives_existing_paid_response(self):
+        enrollment = CourseEnrollment.objects.create(
+            user=self.user,
+            course=self.course,
+            amount=self.course.price,
+            payment_status='Paid',
+            order_status='Confirmed',
+            razorpay_order_id='order_owner_status',
+        )
+        self.client.force_login(self.user)
+
+        response = self.client.get(
+            reverse('check_payment_status', args=[enrollment.razorpay_order_id])
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(
+            response.json(),
+            {
+                'paid': True,
+                'redirect_url': reverse(
+                    'enrollment_success',
+                    kwargs={'enrollment_id': enrollment.enrollment_id},
+                ),
+            },
+        )
+
+    def test_payment_status_requires_authentication(self):
+        enrollment = CourseEnrollment.objects.create(
+            user=self.user,
+            course=self.course,
+            amount=self.course.price,
+            payment_status='Paid',
+            order_status='Confirmed',
+            razorpay_order_id='order_private_status',
+        )
+
+        response = self.client.get(
+            reverse('check_payment_status', args=[enrollment.razorpay_order_id])
+        )
+
+        self.assertEqual(response.status_code, 401)
+        self.assertEqual(response.json(), {'error': 'Authentication required.'})
+
+    def test_payment_status_hides_another_users_order(self):
+        other_user = CustomUser.objects.create_user(
+            email='other-poller@example.com',
+            password='TestPass123',
+        )
+        enrollment = CourseEnrollment.objects.create(
+            user=other_user,
+            course=self.course,
+            amount=self.course.price,
+            payment_status='Paid',
+            order_status='Confirmed',
+            razorpay_order_id='order_other_user_status',
+        )
+        self.client.force_login(self.user)
+
+        response = self.client.get(
+            reverse('check_payment_status', args=[enrollment.razorpay_order_id])
+        )
+
+        self.assertEqual(response.status_code, 404)
+        self.assertEqual(response.json(), {'error': 'Payment status not found.'})
+
+    def test_payment_status_unknown_order_returns_same_not_found_response(self):
+        self.client.force_login(self.user)
+
+        response = self.client.get(
+            reverse('check_payment_status', args=['unknown_order_status'])
+        )
+
+        self.assertEqual(response.status_code, 404)
+        self.assertEqual(response.json(), {'error': 'Payment status not found.'})
+
+    def test_payment_status_polling_does_not_change_enrollment_status(self):
+        enrollment = CourseEnrollment.objects.create(
+            user=self.user,
+            course=self.course,
+            amount=self.course.price,
+            payment_status='Pending',
+            order_status='Pending',
+            razorpay_order_id='order_pending_status',
+        )
+        self.client.force_login(self.user)
+
+        response = self.client.get(
+            reverse('check_payment_status', args=[enrollment.razorpay_order_id])
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json(), {'paid': False})
+        enrollment.refresh_from_db()
+        self.assertEqual(enrollment.payment_status, 'Pending')
+        self.assertEqual(enrollment.order_status, 'Pending')
+
     def test_enrollment_invoice_uses_admin_managed_contact_information(self):
         contact_information = ContactInformation.get_solo()
         contact_information.office_address = 'Managed billing address'
@@ -323,6 +440,113 @@ class CourseEnrollmentFlowTests(TestCase):
         })
         mock_email.assert_called_once_with(enrollment)
 
+    @patch('skill_global.views.send_enrollment_confirmation_email')
+    @patch('skill_global.views.razorpay.Client')
+    def test_authorized_razorpay_payment_remains_pending(self, mock_client, mock_email):
+        mock_client.return_value.payment.fetch.return_value = {
+            'order_id': 'order_test_123',
+            'amount': int(self.course.price * 100),
+            'status': 'authorized',
+        }
+        self.client.force_login(self.user)
+        enrollment = self._create_pending_razorpay_enrollment()
+
+        response = self._post_razorpay_callback()
+
+        self.assertEqual(response.status_code, 202)
+        self.assertTrue(response.json()['pending'])
+        enrollment.refresh_from_db()
+        self.assertEqual(enrollment.payment_status, 'Pending')
+        self.assertEqual(enrollment.order_status, 'Pending')
+        mock_email.assert_not_called()
+
+    @patch('skill_global.views.send_enrollment_confirmation_email')
+    @patch('skill_global.views.razorpay.Client')
+    def test_pending_razorpay_payment_remains_pending(self, mock_client, mock_email):
+        mock_client.return_value.payment.fetch.return_value = {
+            'order_id': 'order_test_123',
+            'amount': int(self.course.price * 100),
+            'status': 'pending',
+        }
+        self.client.force_login(self.user)
+        enrollment = self._create_pending_razorpay_enrollment()
+
+        response = self._post_razorpay_callback()
+
+        self.assertEqual(response.status_code, 202)
+        self.assertTrue(response.json()['pending'])
+        enrollment.refresh_from_db()
+        self.assertEqual(enrollment.payment_status, 'Pending')
+        self.assertEqual(enrollment.order_status, 'Pending')
+        mock_email.assert_not_called()
+
+    @patch('skill_global.views.send_enrollment_confirmation_email')
+    @patch('skill_global.views.razorpay.Client')
+    def test_failed_razorpay_payment_does_not_confirm_enrollment(self, mock_client, mock_email):
+        mock_client.return_value.payment.fetch.return_value = {
+            'order_id': 'order_test_123',
+            'amount': int(self.course.price * 100),
+            'status': 'failed',
+        }
+        self.client.force_login(self.user)
+        enrollment = self._create_pending_razorpay_enrollment()
+
+        response = self._post_razorpay_callback()
+
+        self.assertEqual(response.status_code, 402)
+        enrollment.refresh_from_db()
+        self.assertEqual(enrollment.payment_status, 'Failed')
+        self.assertEqual(enrollment.order_status, 'Cancelled')
+        mock_email.assert_not_called()
+
+    @patch('skill_global.views.send_enrollment_confirmation_email')
+    @patch('skill_global.views.razorpay.Client')
+    def test_unexpected_razorpay_payment_status_does_not_confirm_enrollment(
+        self, mock_client, mock_email
+    ):
+        mock_client.return_value.payment.fetch.return_value = {
+            'order_id': 'order_test_123',
+            'amount': int(self.course.price * 100),
+            'status': 'unexpected',
+        }
+        self.client.force_login(self.user)
+        enrollment = self._create_pending_razorpay_enrollment()
+
+        response = self._post_razorpay_callback()
+
+        self.assertEqual(response.status_code, 400)
+        enrollment.refresh_from_db()
+        self.assertEqual(enrollment.payment_status, 'Pending')
+        self.assertEqual(enrollment.order_status, 'Pending')
+        mock_email.assert_not_called()
+
+    @patch('skill_global.views.send_enrollment_confirmation_email')
+    @patch('skill_global.views.razorpay.Client')
+    def test_duplicate_captured_callback_only_uses_coupon_and_emails_once(
+        self, mock_client, mock_email
+    ):
+        mock_client.return_value.payment.fetch.return_value = {
+            'order_id': 'order_test_123',
+            'amount': int(self.course.price * 100),
+            'status': 'captured',
+        }
+        self.client.force_login(self.user)
+        coupon = Coupon.objects.create(code='CAPTURED_ONCE', discount_value=10)
+        enrollment = self._create_pending_razorpay_enrollment(coupon=coupon)
+
+        first_response = self._post_razorpay_callback()
+        second_response = self._post_razorpay_callback()
+
+        self.assertEqual(first_response.status_code, 200)
+        self.assertTrue(first_response.json()['success'])
+        self.assertEqual(second_response.status_code, 200)
+        self.assertTrue(second_response.json()['success'])
+        coupon.refresh_from_db()
+        self.assertEqual(coupon.used_count, 1)
+        enrollment.refresh_from_db()
+        self.assertEqual(enrollment.payment_status, 'Paid')
+        self.assertEqual(enrollment.order_status, 'Confirmed')
+        mock_email.assert_called_once_with(enrollment)
 
 class EnrollmentAdminManagementTests(TestCase):
     def setUp(self):
@@ -469,8 +693,192 @@ class EnrollmentAdminManagementTests(TestCase):
         self.assertEqual(enrollment.order_status, 'Confirmed')
         self.assertIn(enrollment.enrollment_id, payload['redirect_url'])
 
+    def test_test_confirm_requires_post_and_get_does_not_confirm_enrollment(self):
+        settings_obj = EnrollmentSettings.get_solo()
+        settings_obj.payment_gateway_mode = EnrollmentSettings.GATEWAY_TEST
+        settings_obj.save()
+        enrollment = CourseEnrollment.objects.create(
+            user=self.user,
+            course=self.course,
+            amount=self.course.price,
+        )
+        self.client.force_login(self.user)
+
+        with self.settings(DEBUG=True):
+            response = self.client.get(
+                reverse('test_confirm_payment', args=[enrollment.enrollment_id])
+            )
+
+        self.assertEqual(response.status_code, 405)
+        enrollment.refresh_from_db()
+        self.assertEqual(enrollment.payment_status, 'Pending')
+        self.assertEqual(enrollment.order_status, 'Pending')
+
+    def test_test_confirm_requires_csrf_token(self):
+        settings_obj = EnrollmentSettings.get_solo()
+        settings_obj.payment_gateway_mode = EnrollmentSettings.GATEWAY_TEST
+        settings_obj.save()
+        enrollment = CourseEnrollment.objects.create(
+            user=self.user,
+            course=self.course,
+            amount=self.course.price,
+        )
+        csrf_client = Client(enforce_csrf_checks=True)
+        csrf_client.force_login(self.user)
+
+        with self.settings(DEBUG=True):
+            response = csrf_client.post(
+                reverse('test_confirm_payment', args=[enrollment.enrollment_id])
+            )
+
+        self.assertEqual(response.status_code, 403)
+        enrollment.refresh_from_db()
+        self.assertEqual(enrollment.payment_status, 'Pending')
+        self.assertEqual(enrollment.order_status, 'Pending')
+
+    def test_test_confirm_requires_test_gateway_mode(self):
+        settings_obj = EnrollmentSettings.get_solo()
+        settings_obj.payment_gateway_mode = EnrollmentSettings.GATEWAY_RAZORPAY
+        settings_obj.save()
+        enrollment = CourseEnrollment.objects.create(
+            user=self.user,
+            course=self.course,
+            amount=self.course.price,
+        )
+        self.client.force_login(self.user)
+
+        with self.settings(DEBUG=True):
+            response = self.client.post(
+                reverse('test_confirm_payment', args=[enrollment.enrollment_id])
+            )
+
+        self.assertEqual(response.status_code, 403)
+        enrollment.refresh_from_db()
+        self.assertEqual(enrollment.payment_status, 'Pending')
+        self.assertEqual(enrollment.order_status, 'Pending')
+
+    @patch('skill_global.views.send_enrollment_confirmation_email')
+    def test_test_confirm_confirms_own_pending_enrollment_in_local_test_mode(self, mock_send_email):
+        settings_obj = EnrollmentSettings.get_solo()
+        settings_obj.payment_gateway_mode = EnrollmentSettings.GATEWAY_TEST
+        settings_obj.save()
+        enrollment = CourseEnrollment.objects.create(
+            user=self.user,
+            course=self.course,
+            amount=self.course.price,
+        )
+        self.client.force_login(self.user)
+
+        with self.settings(DEBUG=True):
+            response = self.client.post(
+                reverse('test_confirm_payment', args=[enrollment.enrollment_id]),
+                HTTP_X_REQUESTED_WITH='XMLHttpRequest',
+            )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertTrue(response.json()['success'])
+        enrollment.refresh_from_db()
+        self.assertEqual(enrollment.payment_status, 'Paid')
+        self.assertEqual(enrollment.order_status, 'Confirmed')
+        self.assertTrue(enrollment.razorpay_payment_id.startswith('pay_test_'))
+        mock_send_email.assert_called_once_with(enrollment)
+
     @patch('skill_global.views.razorpay.Client')
-    def test_razorpay_auth_failure_in_debug_returns_test_fallback_url(self, mock_client):
+    def test_quick_test_flag_does_not_bypass_razorpay_gateway(self, mock_client):
+        settings_obj = EnrollmentSettings.get_solo()
+        settings_obj.payment_gateway_mode = EnrollmentSettings.GATEWAY_RAZORPAY
+        settings_obj.save()
+        mock_client.return_value.order.create.return_value = {'id': 'order_test_no_bypass'}
+        self.client.force_login(self.user)
+
+        with self.settings(DEBUG=True):
+            response = self.client.post(
+                reverse('course_enrollment', args=[self.course.slug]),
+                {
+                    'agree_terms': 'on',
+                    'detail_mobile': '9876543210',
+                    'payment_method': 'UPI',
+                    'quick_test_confirm': '1',
+                },
+                HTTP_X_REQUESTED_WITH='XMLHttpRequest',
+            )
+
+        self.assertEqual(response.status_code, 200)
+        enrollment = CourseEnrollment.objects.get(user=self.user, course=self.course)
+        self.assertEqual(enrollment.payment_status, 'Pending')
+        self.assertEqual(enrollment.order_status, 'Pending')
+        self.assertEqual(enrollment.razorpay_order_id, 'order_test_no_bypass')
+
+    def test_test_confirm_cannot_confirm_another_users_enrollment(self):
+        settings_obj = EnrollmentSettings.get_solo()
+        settings_obj.payment_gateway_mode = EnrollmentSettings.GATEWAY_TEST
+        settings_obj.save()
+        other_user = CustomUser.objects.create_user(
+            email='other-student@example.com',
+            password='TestPass123',
+        )
+        enrollment = CourseEnrollment.objects.create(
+            user=other_user,
+            course=self.course,
+            amount=self.course.price,
+        )
+        self.client.force_login(self.user)
+
+        with self.settings(DEBUG=True):
+            response = self.client.post(
+                reverse('test_confirm_payment', args=[enrollment.enrollment_id])
+            )
+
+        self.assertEqual(response.status_code, 404)
+        enrollment.refresh_from_db()
+        self.assertEqual(enrollment.payment_status, 'Pending')
+        self.assertEqual(enrollment.order_status, 'Pending')
+
+    def test_test_confirm_requires_authenticated_user(self):
+        settings_obj = EnrollmentSettings.get_solo()
+        settings_obj.payment_gateway_mode = EnrollmentSettings.GATEWAY_TEST
+        settings_obj.save()
+        enrollment = CourseEnrollment.objects.create(
+            user=self.user,
+            course=self.course,
+            amount=self.course.price,
+        )
+
+        with self.settings(DEBUG=True):
+            response = self.client.post(
+                reverse('test_confirm_payment', args=[enrollment.enrollment_id])
+            )
+
+        self.assertEqual(response.status_code, 302)
+        enrollment.refresh_from_db()
+        self.assertEqual(enrollment.payment_status, 'Pending')
+        self.assertEqual(enrollment.order_status, 'Pending')
+
+    def test_test_confirm_rejects_non_pending_enrollment(self):
+        settings_obj = EnrollmentSettings.get_solo()
+        settings_obj.payment_gateway_mode = EnrollmentSettings.GATEWAY_TEST
+        settings_obj.save()
+        enrollment = CourseEnrollment.objects.create(
+            user=self.user,
+            course=self.course,
+            amount=self.course.price,
+            payment_status='Failed',
+            order_status='Cancelled',
+        )
+        self.client.force_login(self.user)
+
+        with self.settings(DEBUG=True):
+            response = self.client.post(
+                reverse('test_confirm_payment', args=[enrollment.enrollment_id])
+            )
+
+        self.assertEqual(response.status_code, 409)
+        enrollment.refresh_from_db()
+        self.assertEqual(enrollment.payment_status, 'Failed')
+        self.assertEqual(enrollment.order_status, 'Cancelled')
+
+    @patch('skill_global.views.razorpay.Client')
+    def test_razorpay_auth_failure_in_debug_does_not_return_test_fallback_url(self, mock_client):
         mock_client.return_value.order.create.side_effect = Exception('Authentication failed')
 
         self.client.force_login(self.user)
@@ -489,7 +897,7 @@ class EnrollmentAdminManagementTests(TestCase):
         payload = response.json()
         self.assertFalse(payload['success'])
         self.assertIn('Razorpay Authentication Failed', payload['error'])
-        self.assertIn('/enrollment/test-confirm/', payload['test_confirm_url'])
+        self.assertNotIn('test_confirm_url', payload)
 
 
 class WebsiteBugRegressionTests(TestCase):
