@@ -12,7 +12,9 @@ https://docs.djangoproject.com/en/6.0/ref/settings/
 
 # First Changes
 import os
+import re
 from pathlib import Path
+from urllib.parse import parse_qs, unquote, urlsplit
 
 from decouple import config
 from django.core.exceptions import ImproperlyConfigured
@@ -102,12 +104,118 @@ WSGI_APPLICATION = 'e_study.wsgi.application'##Check Changes Project Name
 # Database
 # https://docs.djangoproject.com/en/6.0/ref/settings/#databases
 
-DATABASES = {
-    'default': {
-        'ENGINE': 'django.db.backends.sqlite3',
-        'NAME': BASE_DIR / 'db.sqlite3',
-    }
+_POSTGRES_SSL_MODES = {
+    'disable',
+    'allow',
+    'prefer',
+    'require',
+    'verify-ca',
+    'verify-full',
 }
+_POSTGRES_CHANNEL_BINDING_MODES = {'disable', 'prefer', 'require'}
+_INVALID_PERCENT_ESCAPE = re.compile(r'%(?![0-9A-Fa-f]{2})')
+
+
+def _postgres_database_from_url(database_url):
+    if not database_url or database_url != database_url.strip():
+        raise ImproperlyConfigured(
+            'DATABASE_URL must be a non-empty PostgreSQL URL without surrounding whitespace.'
+        )
+    if _INVALID_PERCENT_ESCAPE.search(database_url):
+        raise ImproperlyConfigured('DATABASE_URL contains invalid percent encoding.')
+
+    try:
+        parsed_url = urlsplit(database_url)
+        hostname = parsed_url.hostname
+        port = parsed_url.port
+    except ValueError:
+        raise ImproperlyConfigured('DATABASE_URL is malformed.') from None
+
+    if parsed_url.scheme.lower() not in {'postgres', 'postgresql'}:
+        raise ImproperlyConfigured(
+            'DATABASE_URL must use the postgres:// or postgresql:// scheme.'
+        )
+    if not hostname or any(character.isspace() for character in hostname):
+        raise ImproperlyConfigured('DATABASE_URL must include a valid PostgreSQL host.')
+    if port == 0:
+        raise ImproperlyConfigured('DATABASE_URL contains an invalid PostgreSQL port.')
+    if parsed_url.username is None or not parsed_url.username:
+        raise ImproperlyConfigured('DATABASE_URL must include a PostgreSQL username.')
+    authority = parsed_url.netloc.rsplit('@', 1)[-1]
+    if authority.endswith(':'):
+        raise ImproperlyConfigured('DATABASE_URL contains an invalid PostgreSQL port.')
+    if '#' in database_url:
+        raise ImproperlyConfigured('DATABASE_URL must not contain a fragment.')
+    if not parsed_url.path.startswith('/') or parsed_url.path.count('/') != 1:
+        raise ImproperlyConfigured(
+            'DATABASE_URL must include exactly one database name in its path.'
+        )
+
+    try:
+        username = unquote(parsed_url.username, errors='strict')
+        password = (
+            unquote(parsed_url.password, errors='strict')
+            if parsed_url.password is not None
+            else ''
+        )
+        database_name = unquote(parsed_url.path[1:], errors='strict')
+        query = parse_qs(parsed_url.query, keep_blank_values=True, strict_parsing=True)
+    except (UnicodeDecodeError, ValueError):
+        raise ImproperlyConfigured('DATABASE_URL contains invalid URL encoding.') from None
+
+    if not database_name:
+        raise ImproperlyConfigured('DATABASE_URL must include a database name.')
+    if any('\x00' in value for value in (username, password, database_name)):
+        raise ImproperlyConfigured('DATABASE_URL contains an invalid null character.')
+    if set(query) - {'sslmode', 'channel_binding'}:
+        raise ImproperlyConfigured('DATABASE_URL contains unsupported query parameters.')
+
+    ssl_modes = query.get('sslmode', ['require'])
+    if len(ssl_modes) != 1 or ssl_modes[0].lower() not in _POSTGRES_SSL_MODES:
+        raise ImproperlyConfigured('DATABASE_URL contains an invalid PostgreSQL sslmode.')
+
+    channel_binding_modes = query.get('channel_binding')
+    if channel_binding_modes is not None and (
+        len(channel_binding_modes) != 1
+        or channel_binding_modes[0].lower() not in _POSTGRES_CHANNEL_BINDING_MODES
+    ):
+        raise ImproperlyConfigured(
+            'DATABASE_URL contains an invalid PostgreSQL channel_binding mode.'
+        )
+
+    options = {'sslmode': ssl_modes[0].lower()}
+    if channel_binding_modes is not None:
+        options['channel_binding'] = channel_binding_modes[0].lower()
+
+    database = {
+        'ENGINE': 'django.db.backends.postgresql',
+        'NAME': database_name,
+        'USER': username,
+        'PASSWORD': password,
+        'HOST': hostname,
+        'OPTIONS': options,
+    }
+    if port is not None:
+        database['PORT'] = str(port)
+    return database
+
+
+_DATABASE_URL = config('DATABASE_URL', default=None)
+if _DATABASE_URL is None:
+    DATABASES = {
+        'default': {
+            'ENGINE': 'django.db.backends.sqlite3',
+            'NAME': BASE_DIR / 'db.sqlite3',
+        }
+    }
+else:
+    DATABASES = {
+        'default': _postgres_database_from_url(_DATABASE_URL),
+        'sqlite_source': {
+            'ENGINE': 'django.db.backends.sqlite3',
+            'NAME': BASE_DIR / 'db.sqlite3',
+        },
+    }
 
 # Password validation
 # https://docs.djangoproject.com/en/6.0/ref/settings/#auth-password-validators

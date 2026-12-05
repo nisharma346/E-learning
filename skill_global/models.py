@@ -75,10 +75,12 @@ class Profile(models.Model):
 
 
 @receiver(post_save, sender=settings.AUTH_USER_MODEL)
-def create_user_profile(sender, instance, created, **kwargs):
+def create_user_profile(sender, instance, created, raw=False, using=None, **kwargs):
+    if raw:
+        return
     if created:
         # create a profile if one doesn't exist; keep safe for migrating users
-        Profile.objects.get_or_create(user=instance)
+        Profile.objects.using(using).get_or_create(user=instance)
 
 
 class About(models.Model):

@@ -5,3 +5,4 @@ razorpay==2.0.1
 django-cors-headers==4.2.0
 requests==2.31.0
 Werkzeug==2.3.0
+psycopg[binary]==3.3.9

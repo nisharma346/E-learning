@@ -2,8 +2,12 @@ from unittest.mock import patch
 
 from django.conf import settings
 from django.contrib.admin.models import ADDITION, LogEntry
-from django.test import Client, TestCase
+from django.core.exceptions import ImproperlyConfigured
+from django.db.models.signals import post_save
+from django.test import Client, SimpleTestCase, TestCase
 from django.urls import reverse
+
+from e_study.settings import _postgres_database_from_url
 
 from .models import (
     Article,
@@ -15,7 +19,98 @@ from .models import (
     CustomUser,
     EnrollmentBranch,
     EnrollmentSettings,
+    Profile,
 )
+
+
+class DatabaseURLParserTests(SimpleTestCase):
+    def test_neon_pooled_url_parses_credentials_ssl_and_channel_binding(self):
+        database = _postgres_database_from_url(
+            'postgresql://learner%40team:p%40ss%3Aword%2B@'
+            'ep-pooler.example.test:6432/skill%20global'
+            '?sslmode=require&channel_binding=require'
+        )
+
+        self.assertEqual(database['ENGINE'], 'django.db.backends.postgresql')
+        self.assertEqual(database['USER'], 'learner@team')
+        self.assertEqual(database['PASSWORD'], 'p@ss:word+')
+        self.assertEqual(database['NAME'], 'skill global')
+        self.assertEqual(database['HOST'], 'ep-pooler.example.test')
+        self.assertEqual(database['PORT'], '6432')
+        self.assertEqual(
+            database['OPTIONS'],
+            {'sslmode': 'require', 'channel_binding': 'require'},
+        )
+
+    def test_unknown_database_url_query_parameter_is_rejected(self):
+        with self.assertRaisesRegex(
+            ImproperlyConfigured,
+            'unsupported query parameters',
+        ):
+            _postgres_database_from_url(
+                'postgresql://dummy-user:dummy-pass@db.example.test/db'
+                '?application_name=skillglobal'
+            )
+
+    def test_invalid_channel_binding_mode_is_rejected(self):
+        with self.assertRaisesRegex(
+            ImproperlyConfigured,
+            'invalid PostgreSQL channel_binding mode',
+        ):
+            _postgres_database_from_url(
+                'postgresql://dummy-user:dummy-pass@db.example.test/db'
+                '?channel_binding=unknown'
+            )
+
+
+class ProfilePostSaveSignalTests(TestCase):
+    def test_new_user_gets_profile_on_default_database_alias(self):
+        with patch(
+            'skill_global.models.Profile.objects.using',
+            wraps=Profile.objects.using,
+        ) as profile_using:
+            user = CustomUser.objects.create_user(
+                email='profile-signal@example.com',
+                password='TestPass123',
+            )
+
+        profile_using.assert_called_once_with('default')
+        self.assertTrue(Profile.objects.filter(user=user).exists())
+
+    def test_raw_post_save_does_not_create_profile(self):
+        user = CustomUser.objects.create_user(
+            email='raw-profile-signal@example.com',
+            password='TestPass123',
+        )
+        Profile.objects.filter(user=user).delete()
+
+        post_save.send(
+            sender=CustomUser,
+            instance=user,
+            created=True,
+            raw=True,
+            using='default',
+        )
+
+        self.assertFalse(Profile.objects.filter(user=user).exists())
+
+    def test_existing_profile_is_not_duplicated(self):
+        user = CustomUser.objects.create_user(
+            email='existing-profile-signal@example.com',
+            password='TestPass123',
+        )
+        original_profile = Profile.objects.get(user=user)
+
+        post_save.send(
+            sender=CustomUser,
+            instance=user,
+            created=True,
+            raw=False,
+            using='default',
+        )
+
+        self.assertEqual(Profile.objects.filter(user=user).count(), 1)
+        self.assertEqual(Profile.objects.get(user=user).pk, original_profile.pk)
 
 
 class LiveClassesViewTests(TestCase):
