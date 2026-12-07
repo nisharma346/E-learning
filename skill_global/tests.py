@@ -1,3 +1,4 @@
+import copy
 from unittest.mock import patch
 
 from django.conf import settings
@@ -61,6 +62,57 @@ class DatabaseURLParserTests(SimpleTestCase):
                 'postgresql://dummy-user:dummy-pass@db.example.test/db'
                 '?channel_binding=unknown'
             )
+
+
+class TestDatabaseURLConfigurationTests(SimpleTestCase):
+    def test_test_database_url_overrides_only_the_default_test_connection(self):
+        from e_study.test_runner import TestRunner
+
+        original_databases = copy.deepcopy(settings.DATABASES)
+        default_database = settings.DATABASES['default']
+        sqlite_source = settings.DATABASES.get('sqlite_source')
+        test_database_url = (
+            'postgresql://test-user:test-password@direct.example.test:5432/skill_global'
+        )
+
+        try:
+            with (
+                patch('e_study.test_runner.config', return_value=test_database_url),
+                patch('django.test.runner.DiscoverRunner.setup_databases'),
+            ):
+                TestRunner(verbosity=0).setup_databases()
+
+            effective_database = settings.DATABASES['default']
+            self.assertTrue(
+                effective_database['HOST'] == 'direct.example.test',
+                'TEST_DATABASE_URL host was not applied',
+            )
+            self.assertTrue(
+                effective_database['USER'] == 'test-user',
+                'TEST_DATABASE_URL user was not applied',
+            )
+            self.assertTrue(
+                effective_database['PASSWORD'] == 'test-password',
+                'TEST_DATABASE_URL password was not applied',
+            )
+            self.assertIs(settings.DATABASES['default'], default_database)
+            if sqlite_source is not None:
+                self.assertIs(settings.DATABASES['sqlite_source'], sqlite_source)
+        finally:
+            default_database.clear()
+            default_database.update(original_databases['default'])
+
+    def test_missing_test_database_url_keeps_database_settings_unchanged(self):
+        from e_study.test_runner import TestRunner
+
+        default_database = settings.DATABASES['default']
+        with (
+            patch('e_study.test_runner.config', return_value=None),
+            patch('django.test.runner.DiscoverRunner.setup_databases'),
+        ):
+            TestRunner(verbosity=0).setup_databases()
+
+        self.assertIs(settings.DATABASES['default'], default_database)
 
 
 class ProfilePostSaveSignalTests(TestCase):

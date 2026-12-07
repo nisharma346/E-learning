@@ -43,10 +43,13 @@ if _MISSING_SECRET_VARIABLES:
 SECRET_KEY = config('SECRET_KEY')
 
 # SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = True
+DEBUG = config('DEBUG', default=False, cast=bool)
 
-ALLOWED_HOSTS = ['127.0.0.1', 'localhost', 'testserver']
-
+ALLOWED_HOSTS = config(
+    'ALLOWED_HOSTS',
+    default='localhost,127.0.0.1,testserver',
+    cast=lambda value: [host.strip() for host in value.split(',') if host.strip()]
+)
 # CSRF Trusted Origins for browser preview and development
 CSRF_TRUSTED_ORIGINS = [
     'http://127.0.0.1:8000',
@@ -217,6 +220,8 @@ else:
         },
     }
 
+TEST_RUNNER = 'e_study.test_runner.TestRunner'
+
 # Password validation
 # https://docs.djangoproject.com/en/6.0/ref/settings/#auth-password-validators
 
@@ -250,12 +255,46 @@ USE_TZ = True
 # https://docs.djangoproject.com/en/6.0/howto/static-files/
 
 STATIC_URL = 'static/'
+STATIC_ROOT = BASE_DIR / 'staticfiles'
 
 STATICFILES_DIRS = [os.path.join(BASE_DIR, 'static')] ##Fourth Changes
 
 # Media files can be stored outside the repository by setting SKILLGLOBAL_MEDIA_ROOT.
 MEDIA_URL = '/media/'
 MEDIA_ROOT = Path(config('SKILLGLOBAL_MEDIA_ROOT', default=str(BASE_DIR / 'media')))
+
+# Cloudinary credentials are read from CLOUDINARY_URL; the secret is never stored in source.
+_CLOUDINARY_URL = config("CLOUDINARY_URL")
+try:
+    _CLOUDINARY_PARSED_URL = urlsplit(_CLOUDINARY_URL)
+except ValueError:
+    raise ImproperlyConfigured('CLOUDINARY_URL is malformed.') from None
+
+if (
+    _CLOUDINARY_PARSED_URL.scheme.lower() != 'cloudinary'
+    or not _CLOUDINARY_PARSED_URL.hostname
+    or not _CLOUDINARY_PARSED_URL.username
+    or not _CLOUDINARY_PARSED_URL.password
+):
+    raise ImproperlyConfigured(
+        'CLOUDINARY_URL must use the cloudinary://API_KEY:API_SECRET@CLOUD_NAME format.'
+    )
+
+CLOUDINARY_STORAGE = {
+    'CLOUD_NAME': _CLOUDINARY_PARSED_URL.hostname,
+    'API_KEY': unquote(_CLOUDINARY_PARSED_URL.username),
+    'API_SECRET': unquote(_CLOUDINARY_PARSED_URL.password),
+    'PREFIX': '',
+}
+
+STORAGES = {
+    'default': {
+        'BACKEND': 'cloudinary_storage.storage.MediaCloudinaryStorage',
+    },
+    'staticfiles': {
+        'BACKEND': 'django.contrib.staticfiles.storage.StaticFilesStorage',
+    },
+}
 
 # ===================================
 # EMAIL CONFIGURATION
