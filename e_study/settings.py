@@ -47,19 +47,24 @@ DEBUG = config('DEBUG', default=False, cast=bool)
 
 ALLOWED_HOSTS = config(
     'ALLOWED_HOSTS',
-    default='localhost,127.0.0.1,testserver',
+    default='localhost,127.0.0.1,testserver,.vercel.app',
     cast=lambda value: [host.strip() for host in value.split(',') if host.strip()]
 )
+if os.environ.get('VERCEL') and '.vercel.app' not in ALLOWED_HOSTS and '*' not in ALLOWED_HOSTS:
+    ALLOWED_HOSTS.append('.vercel.app')
+
 # CSRF Trusted Origins for browser preview and development
 CSRF_TRUSTED_ORIGINS = config(
     'CSRF_TRUSTED_ORIGINS',
-    default='http://127.0.0.1:8000,http://localhost:8000',
+    default='http://127.0.0.1:8000,http://localhost:8000,https://*.vercel.app',
     cast=lambda value: [
         origin.strip()
         for origin in value.split(',')
         if origin.strip()
     ]
 )
+if os.environ.get('VERCEL') and 'https://*.vercel.app' not in CSRF_TRUSTED_ORIGINS:
+    CSRF_TRUSTED_ORIGINS.append('https://*.vercel.app')
 
 SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
 
