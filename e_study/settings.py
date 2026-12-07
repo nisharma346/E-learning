@@ -51,12 +51,20 @@ ALLOWED_HOSTS = config(
     cast=lambda value: [host.strip() for host in value.split(',') if host.strip()]
 )
 # CSRF Trusted Origins for browser preview and development
-CSRF_TRUSTED_ORIGINS = [
-    'http://127.0.0.1:8000',
-    'http://127.0.0.1:59540',
-    'http://localhost:8000',
-    'http://localhost:59540',
-]
+CSRF_TRUSTED_ORIGINS = config(
+    'CSRF_TRUSTED_ORIGINS',
+    default='http://127.0.0.1:8000,http://localhost:8000',
+    cast=lambda value: [
+        origin.strip()
+        for origin in value.split(',')
+        if origin.strip()
+    ]
+)
+
+SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
+
+SESSION_COOKIE_SECURE = not DEBUG
+CSRF_COOKIE_SECURE = not DEBUG
 
 # Application definition
 
