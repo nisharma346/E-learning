@@ -26,6 +26,7 @@
         margin-bottom: 28px;
         font-size: 14px;
         color: #6b7280;
+        overflow-wrap: anywhere;
     }
 
     .article-breadcrumb a {
@@ -137,6 +138,18 @@
         font-size: 17px;
         line-height: 1.9;
         word-wrap: break-word;
+        overflow-wrap: anywhere;
+    }
+
+    .article-content table {
+        display: block;
+        max-width: 100%;
+        overflow-x: auto;
+    }
+
+    .article-content pre {
+        max-width: 100%;
+        overflow-x: auto;
     }
 
     .article-content p {
@@ -393,7 +406,7 @@
         }
 
         .article-title {
-            font-size: 34px;
+            font-size: clamp(26px, 6vw, 34px);
             letter-spacing: -.5px;
         }
 

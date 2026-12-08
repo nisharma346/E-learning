@@ -5,6 +5,10 @@
 
 {% block content %}
 <style>
+    .invoice-card td {
+        overflow-wrap: anywhere;
+    }
+
     @media print {
         header, footer, navbar, .no-print, .btn, .navbar {
             display: none !important;
@@ -38,7 +42,7 @@
             </div>
         </div>
 
-        <div class="card border-0 shadow-sm rounded-4 p-4 p-md-5 bg-white invoice-card">
+        <div class="card border-0 shadow-sm rounded-4 p-3 p-sm-4 p-md-5 bg-white invoice-card">
             <!-- Header -->
             <div class="d-flex justify-content-between align-items-start border-bottom pb-4 mb-4 flex-wrap gap-3">
                 <div>

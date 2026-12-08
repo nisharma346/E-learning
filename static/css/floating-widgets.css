@@ -150,9 +150,49 @@
     }
 }
 
+@media (max-width: 359.98px) {
+    .floating-enquire-btn {
+        left: 10px;
+        bottom: 10px;
+        padding: 0.52rem 0.85rem;
+        font-size: 0.8rem;
+    }
+
+    .floating-contact-stack {
+        right: 10px;
+        bottom: 10px;
+        gap: 8px;
+    }
+
+    .floating-circle-btn {
+        width: 42px;
+        height: 42px;
+        font-size: 1.1rem;
+    }
+}
+
 @media print {
     .floating-enquire-btn,
     .floating-contact-stack {
         display: none !important;
+    }
+}
+
+@media (max-width: 1440px) {
+    .floating-enquire-btn {
+        position: static;
+        display: flex;
+        width: fit-content;
+        max-width: calc(100% - 2rem);
+        margin: 1.5rem auto 0.75rem;
+    }
+
+    .floating-contact-stack {
+        position: static;
+        flex-direction: row;
+        width: 100%;
+        justify-content: center;
+        gap: 0.75rem;
+        margin-bottom: 1.5rem;
     }
 }

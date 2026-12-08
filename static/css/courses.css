@@ -240,7 +240,8 @@
     display: flex;
     justify-content: space-between;
     align-items: center;
-    gap: 0.8rem;
+    flex-wrap: wrap;
+    gap: 0.75rem;
     margin-top: 0.4rem;
 }
 
@@ -252,9 +253,9 @@
 }
 
 .course-card .course-btn {
-    min-width: 145px;
-    height: 46px;
-    padding: 0 20px;
+    min-width: 130px;
+    height: 44px;
+    padding: 0 18px;
     border-radius: 12px;
     font-size: 14px;
     font-weight: 600;
@@ -288,6 +289,17 @@
 
     .course-image {
         height: 180px;
+    }
+
+    .course-card .card-body,
+    .course-body {
+        padding: 1rem;
+    }
+
+    .course-card .course-btn {
+        min-width: 0;
+        padding: 0 16px;
+        height: 40px;
     }
 }
 

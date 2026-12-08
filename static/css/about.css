@@ -152,8 +152,11 @@
 
 .about-purpose-section .purpose-panel,
 .mission-vision-card,
+.impact-card,
+.vision-card,
 .purpose-card,
 .value-card,
+.benefit-card,
 .process-step,
 .feature-card,
 .ecosystem-card {
@@ -171,22 +174,54 @@
 .feature-card,
 .ecosystem-card,
 .mission-vision-card,
+.impact-card,
+.vision-card,
 .value-card,
+.benefit-card,
 .process-step {
     padding: 24px;
     min-height: 195px;
+    height: 100%;
+}
+
+.benefit-icon {
+    width: 58px;
+    height: 58px;
+    display: grid;
+    place-items: center;
+    border-radius: 18px;
+    background: rgba(13, 110, 253, 0.12);
+    color: var(--primary);
+    font-size: 1.45rem;
+}
+
+.impact-card p,
+.vision-card p,
+.benefit-card p {
+    color: var(--muted);
+    line-height: 1.75;
+    font-size: 1rem;
+    margin-bottom: 0;
 }
 
 .purpose-card h4,
 .value-card h4,
 .feature-card h5,
 .ecosystem-card h5,
+.benefit-card h5,
 .process-step h5,
-.mission-vision-card h3 {
+.mission-vision-card h3,
+.impact-card h3,
+.vision-card h3 {
     color: var(--dark);
     margin-top: 18px;
     margin-bottom: 12px;
     font-weight: 700;
+}
+
+.impact-card h3,
+.vision-card h3 {
+    margin-top: 0;
 }
 
 .purpose-icon,
@@ -225,13 +260,15 @@
     font-size: 1.35rem;
 }
 
-.about-approach-section .process-steps {
+.about-approach-section .process-steps,
+.about-process-section .process-grid {
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 24px;
 }
 
-.about-approach-section .process-step {
+.about-approach-section .process-step,
+.about-process-section .process-step {
     display: flex;
     flex-direction: column;
     justify-content: flex-start;
@@ -358,7 +395,8 @@
         font-size: 2.35rem;
     }
 
-    .about-approach-section .process-steps {
+    .about-approach-section .process-steps,
+    .about-process-section .process-grid {
         grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 }
@@ -386,17 +424,30 @@
     .about-overview-section,
     .about-purpose-section,
     .about-mission-vision-section,
+    .about-mission-section,
+    .about-vision-section,
     .about-values-section,
     .about-approach-section,
+    .about-process-section,
     .about-benefits-section,
     .about-ecosystem-section {
-        padding-top: 55px;
-        padding-bottom: 55px;
+        padding-top: 40px;
+        padding-bottom: 40px;
     }
 
     .about-image,
     .about-image-placeholder {
-        min-height: 320px;
+        min-height: 240px;
+        max-height: 300px;
+    }
+
+    .about-image-placeholder {
+        flex-direction: column;
+        padding: 24px;
+    }
+
+    .about-skill-global-image img {
+        height: 240px;
     }
 
     .about-overview-section .row,
@@ -405,22 +456,27 @@
         align-items: stretch;
     }
 
-    .about-approach-section .process-steps {
+    .about-approach-section .process-steps,
+    .about-process-section .process-grid {
         grid-template-columns: 1fr;
+        gap: 16px;
     }
 
     .feature-card,
     .ecosystem-card,
     .purpose-card,
     .value-card,
+    .benefit-card,
     .mission-vision-card,
+    .impact-card,
+    .vision-card,
     .process-step {
         min-height: auto;
-        padding: 24px;
+        padding: 20px;
     }
 
     .section-title {
-        font-size: 2rem;
+        font-size: 1.85rem;
     }
 
     .about-cta-section {
@@ -428,7 +484,7 @@
     }
 
     .about-cta-card {
-        padding: 30px 28px;
+        padding: 26px 22px;
     }
 
     .about-cta-actions {
@@ -437,6 +493,10 @@
 }
 
 @media (max-width: 575px) {
+    .about-label {
+        letter-spacing: 0.16em;
+    }
+
     .about-hero-title {
         font-size: 1.85rem;
     }
@@ -445,17 +505,19 @@
     .section-subtitle,
     .section-intro,
     .about-description,
-    .mission-vision-card p {
+    .mission-vision-card p,
+    .impact-card p,
+    .vision-card p {
         font-size: 0.95rem;
     }
 
     .about-cta-card {
-        padding: 25px 22px;
+        padding: 22px 18px;
         border-radius: 16px;
     }
 
     .about-cta-section h2 {
-        font-size: 1.85rem;
+        font-size: 1.65rem;
     }
 
     .about-cta-actions {
@@ -465,6 +527,7 @@
 
     .about-cta-button {
         width: 100%;
+        white-space: normal;
     }
 }
 

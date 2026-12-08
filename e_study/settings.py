@@ -11,10 +11,14 @@ https://docs.djangoproject.com/en/6.0/ref/settings/
 """
 
 # First Changes
+import json
 import os
 import re
+import socket
 from pathlib import Path
-from urllib.parse import parse_qs, unquote, urlsplit
+from urllib.error import URLError
+from urllib.parse import parse_qs, quote, unquote, urlsplit
+from urllib.request import Request, urlopen
 
 from decouple import config
 from django.core.exceptions import ImproperlyConfigured
@@ -216,6 +220,44 @@ def _postgres_database_from_url(database_url):
     return database
 
 
+def _resolve_ipv4_via_doh(hostname):
+    """Resolve an IPv4 address via DNS-over-HTTPS when OS DNS refuses a lookup."""
+    encoded_host = quote(hostname, safe='')
+    providers = (
+        (f'https://dns.google/resolve?name={encoded_host}&type=A', {}),
+        (
+            f'https://cloudflare-dns.com/dns-query?name={encoded_host}&type=A',
+            {'Accept': 'application/dns-json'},
+        ),
+    )
+    for url, headers in providers:
+        try:
+            request = Request(url, headers=headers)
+            with urlopen(request, timeout=2) as response:
+                payload = json.loads(response.read().decode('utf-8'))
+            for answer in payload.get('Answer', ()):
+                if answer.get('type') == 1 and answer.get('data'):
+                    return answer['data']
+        except (OSError, URLError, ValueError):
+            continue
+    return None
+
+
+def _with_dns_fallback(database):
+    """Attach a DoH-resolved hostaddr only when OS DNS fails to resolve HOST."""
+    hostname = database.get('HOST')
+    if not hostname or database.get('OPTIONS', {}).get('hostaddr'):
+        return database
+    try:
+        socket.getaddrinfo(hostname, database.get('PORT') or 5432, type=socket.SOCK_STREAM)
+        return database
+    except socket.gaierror:
+        hostaddr = _resolve_ipv4_via_doh(hostname)
+        if hostaddr:
+            database.setdefault('OPTIONS', {})['hostaddr'] = hostaddr
+    return database
+
+
 _DATABASE_URL = config('DATABASE_URL', default=None)
 if _DATABASE_URL is None:
     DATABASES = {
@@ -226,7 +268,7 @@ if _DATABASE_URL is None:
     }
 else:
     DATABASES = {
-        'default': _postgres_database_from_url(_DATABASE_URL),
+        'default': _with_dns_fallback(_postgres_database_from_url(_DATABASE_URL)),
         'sqlite_source': {
             'ENGINE': 'django.db.backends.sqlite3',
             'NAME': BASE_DIR / 'db.sqlite3',

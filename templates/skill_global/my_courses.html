@@ -3,6 +3,10 @@
 
 {% block title %}My Learning Dashboard | Skill Global{% endblock %}
 
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'css/learner-dashboard.css' %}">
+{% endblock %}
+
 {% block content %}
 <section class="py-5 bg-light min-vh-100">
     <div class="container">
@@ -16,7 +20,7 @@
                     <span class="badge bg-primary bg-opacity-10 text-primary rounded-pill px-3 py-2 fw-semibold mb-3">
                         <i class="bi bi-person-badge-fill me-1"></i> Student Portal
                     </span>
-                    <h1 class="fw-bold text-dark display-5 mb-2">Welcome back, {{ user_name }}! 👋</h1>
+                    <h1 class="fw-bold text-dark display-5 dashboard-banner-title mb-2">Welcome back, {{ user_name }}! 👋</h1>
                     <p class="text-muted fs-5 mb-0">
                         Access your enrolled courses, download PDF study notes, track module progress, and print official verified certificates.
                     </p>
@@ -70,7 +74,7 @@
         </div>
 
         <!-- Section Title -->
-        <div class="d-flex justify-content-between align-items-center mb-4">
+        <div class="dashboard-section-heading d-flex justify-content-between align-items-center mb-4">
             <div>
                 <h3 class="fw-bold text-dark mb-1">Your Active Learning Programs</h3>
                 <p class="text-muted small mb-0">Continue where you left off</p>
@@ -161,9 +165,9 @@
                             <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                         </div>
 
-                        <div class="modal-body p-4">
+                        <div class="modal-body p-3 p-sm-4">
                             <!-- Nav Tabs -->
-                            <ul class="nav nav-pills mb-4 gap-2 border-bottom pb-3" id="portalTab{{ enrollment.id }}" role="tablist">
+                            <ul class="nav nav-pills dashboard-portal-tabs flex-wrap mb-4 gap-2 border-bottom pb-3" id="portalTab{{ enrollment.id }}" role="tablist">
                                 <li class="nav-item" role="presentation">
                                     <button class="nav-link active rounded-pill px-4 fw-semibold" id="syllabus-tab{{ enrollment.id }}" data-bs-toggle="tab" data-bs-target="#syllabus{{ enrollment.id }}" type="button" role="tab">
                                         <i class="bi bi-journal-text me-1"></i> Syllabus & Modules
@@ -186,7 +190,7 @@
                                 <div class="tab-pane fade show active" id="syllabus{{ enrollment.id }}" role="tabpanel">
                                     <div class="list-group list-group-flush gap-2">
                                         {% for mod in enrollment.modules %}
-                                        <div class="list-group-item border rounded-4 p-3 d-flex justify-content-between align-items-center bg-light">
+                                        <div class="list-group-item border rounded-4 p-3 d-flex justify-content-between align-items-center flex-wrap gap-2 bg-light">
                                             <div class="d-flex align-items-center gap-3">
                                                 <div class="badge rounded-circle p-3 fs-5 bg-white border text-primary" style="width: 45px; height: 45px; display: flex; align-items: center; justify-content: center;">
                                                     {{ mod.num }}
@@ -246,7 +250,7 @@
                             </div>
                         </div>
 
-                        <div class="modal-footer border-top pt-3 pb-4 px-4 d-flex justify-content-between">
+                        <div class="modal-footer border-top pt-3 pb-4 px-4 d-flex flex-wrap justify-content-between gap-2">
                             <button type="button" class="btn btn-secondary rounded-pill px-4" data-bs-dismiss="modal">Close</button>
                             <a href="{% url 'course_certificate' enrollment.enrollment_id %}" class="btn btn-success rounded-pill px-4 fw-bold">
                                 <i class="bi bi-award-fill me-1"></i> Download Verified Certificate
@@ -259,13 +263,13 @@
         </div>
         {% else %}
         <!-- Empty State -->
-        <div class="card border-0 shadow-sm rounded-4 p-5 text-center bg-white">
+        <div class="card border-0 shadow-sm rounded-4 p-4 p-md-5 text-center bg-white">
             <div class="mb-4">
                 <i class="bi bi-journal-x display-1 text-muted"></i>
             </div>
             <h3 class="fw-bold mb-2">No active course enrollments</h3>
             <p class="text-muted mb-4 max-w-500 mx-auto">Explore our industry-aligned course catalog and start your learning journey today.</p>
-            <a href="{% url 'courses' %}" class="btn btn-primary rounded-pill px-5 py-3 fw-bold shadow-sm">
+            <a href="{% url 'courses' %}" class="btn btn-primary rounded-pill px-4 px-sm-5 py-3 fw-bold shadow-sm">
                 <i class="bi bi-compass me-1"></i> Browse All Courses
             </a>
         </div>

@@ -26,12 +26,14 @@
 
 .site-footer ul li {
     margin-bottom: 0.8rem;
+    overflow-wrap: anywhere;
 }
 
 .site-footer ul li a {
     color: rgba(255, 255, 255, 0.8);
     text-decoration: none;
     transition: color 0.3s ease;
+    overflow-wrap: anywhere;
 }
 
 .site-footer ul li a:hover {
@@ -70,4 +72,16 @@
 
 .footer-bottom p {
     margin: 0;
+}
+
+@media (max-width: 767.98px) {
+    .site-footer {
+        padding: 2.75rem 0 0;
+        margin-top: 2rem;
+    }
+
+    .site-footer h3,
+    .site-footer h4 {
+        margin-bottom: 1rem;
+    }
 }

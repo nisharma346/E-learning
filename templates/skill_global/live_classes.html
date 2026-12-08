@@ -205,9 +205,15 @@
     .meta-item {
         display: flex;
         align-items: center;
-        gap: 0.5rem;
+        flex-wrap: wrap;
+        gap: 0.35rem 0.5rem;
         font-size: 0.9rem;
         color: var(--text-muted);
+    }
+
+    .meta-item span {
+        min-width: 0;
+        overflow-wrap: anywhere;
     }
 
     .meta-item i {
@@ -391,6 +397,12 @@
 
         .meta-item {
             font-size: 0.85rem;
+        }
+
+        .badge-category,
+        .badge-status {
+            padding: 0.35rem 0.7rem;
+            font-size: 0.72rem;
         }
     }
 </style>

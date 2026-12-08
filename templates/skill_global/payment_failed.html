@@ -6,7 +6,7 @@
 {% block content %}
 <section class="py-5 bg-light">
     <div class="container">
-        <div class="card border-0 shadow-sm rounded-4 p-5 text-center">
+        <div class="card border-0 shadow-sm rounded-4 p-4 p-md-5 text-center">
             <span class="badge bg-danger rounded-pill mb-3">{% if payment_cancelled %}Payment Cancelled{% else %}Payment
                 Failed{% endif %}</span>
             <h1 class="fw-bold mb-3">{{ payment_message }}</h1>

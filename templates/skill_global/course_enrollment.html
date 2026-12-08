@@ -6,10 +6,10 @@
 {% block content %}
 <section class="py-5 bg-light">
     <div class="container">
-        <div class="row gx-4 gy-4">
+        <div class="row gx-3 gx-lg-4 gy-4">
             <!-- Left Column: Course Details -->
             <div class="col-lg-5">
-                <div class="card border-0 shadow-sm rounded-4 p-4 bg-white">
+                <div class="card border-0 shadow-sm rounded-4 p-3 p-md-4 bg-white">
                     <h5 class="fw-semibold mb-4">{{ enrollment_settings.summary_heading|default:"Course Summary" }}</h5>
                     <div class="mb-4 rounded-4 overflow-hidden" style="background: #F8F9FA;">
                         {% if course.image %}
@@ -105,8 +105,8 @@
 
             <!-- Right Column: Enrollment Form -->
             <div class="col-lg-7">
-                <div class="card border-0 shadow-sm rounded-4 p-4 p-md-5 bg-white h-100">
-                    <div class="d-flex align-items-center gap-2 mb-3">
+                <div class="card border-0 shadow-sm rounded-4 p-3 p-sm-4 p-md-5 bg-white h-100">
+                    <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
                         {% if enrollment_settings.primary_badge %}
                         <span class="badge bg-primary bg-opacity-10 text-primary rounded-pill px-3 py-2">{{ enrollment_settings.primary_badge }}</span>
                         {% endif %}
@@ -141,7 +141,7 @@
                     <form method="POST" id="enrollmentForm">
                         {% csrf_token %}
 
-                        <div class="card border-1 bg-light rounded-4 p-4 mb-4">
+                        <div class="card border-1 bg-light rounded-4 p-3 p-md-4 mb-4">
                             <h6 class="fw-semibold mb-3"><i class="bi bi-person-check text-primary me-2"></i>{{ enrollment_settings.student_details_heading|default:"Student Details" }}</h6>
                             <div class="row g-3">
                                 <div class="col-md-6">
@@ -214,7 +214,7 @@
                                     class="form-control rounded-start-pill ps-3 text-uppercase fw-semibold"
                                     id="couponCode" name="coupon_code"
                                     placeholder="{{ enrollment_settings.coupon_placeholder|default:'e.g. WELCOME10, SAVE500' }}">
-                                <button class="btn btn-dark rounded-end-pill px-4 fw-semibold" type="button"
+                                <button class="btn btn-dark rounded-end-pill px-3 px-sm-4 fw-semibold" type="button"
                                     id="applyCouponBtn">Apply Code</button>
                             </div>
                             <div id="couponMessage" class="form-text small mt-1"></div>

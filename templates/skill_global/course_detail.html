@@ -6,6 +6,11 @@
 {% block extra_css %}
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
 <style>
+    .course-detail-hero-image {
+        height: 420px;
+        object-fit: cover;
+    }
+
     .course-image-placeholder {
         display: flex;
         align-items: center;
@@ -20,6 +25,13 @@
         font-size: 64px;
         opacity: 0.4;
     }
+
+    @media (max-width: 767.98px) {
+        .course-detail-hero-image,
+        .course-image-placeholder {
+            height: 240px;
+        }
+    }
 </style>
 {% endblock %}
 
@@ -33,8 +45,7 @@
             <div class="col-lg-6">
                 <div class="shadow-sm rounded-4 p-2 bg-white">
                     {% if course.image %}
-                    <img src="{{ course.image.url }}" class="img-fluid w-100 rounded-4" alt="{{ course.title }}"
-                        style="height: 420px; object-fit: cover;">
+                    <img src="{{ course.image.url }}" class="img-fluid w-100 rounded-4 course-detail-hero-image" alt="{{ course.title }}">
                     {% else %}
                     <div class="course-image-placeholder">
                         <i class="bi bi-image"></i>
@@ -45,7 +56,7 @@
 
             <!-- Course Details -->
             <div class="col-lg-6">
-                <div class="card border-0 shadow-sm rounded-4 p-4">
+                <div class="card border-0 shadow-sm rounded-4 p-3 p-md-4">
                     <!-- Badges -->
                     <div class="d-flex flex-wrap gap-2 mb-3">
                         <span class="badge bg-primary rounded-pill">{{ course.category }}</span>
@@ -79,10 +90,10 @@
                     <div class="mb-4 pb-4 border-bottom">
                         <p class="text-muted mb-1">Price</p>
                         {% if course.discount_percentage > 0 %}
-                        <div class="d-flex align-items-baseline gap-2">
+                        <div class="d-flex align-items-baseline flex-wrap gap-2">
                             <h3 class="fw-bold text-primary mb-0">₹{{ course.discounted_price }}</h3>
                             <span class="text-muted text-decoration-line-through fs-5">₹{{ course.price }}</span>
-                            <span class="badge bg-danger rounded-pill ms-2">{{ course.discount_percentage }}% OFF</span>
+                            <span class="badge bg-danger rounded-pill ms-sm-2">{{ course.discount_percentage }}% OFF</span>
                         </div>
                         {% else %}
                         <h3 class="fw-bold text-primary mb-0">₹{{ course.price }}</h3>
@@ -90,15 +101,15 @@
                     </div>
 
                     <div class="d-flex flex-wrap gap-2">
-                        <a href="{% url 'courses' %}" class="btn btn-outline-primary rounded-pill">
+                        <a href="{% url 'courses' %}" class="btn btn-outline-primary rounded-pill flex-grow-1 flex-sm-grow-0">
                             <i class="bi bi-arrow-left me-2"></i>Back to Courses
                         </a>
                         {% if enrollment_settings.is_enrollment_enabled and course.is_enrollment_open %}
-                        <a href="{% url 'course_enrollment' course.slug %}" class="btn btn-primary rounded-pill">
+                        <a href="{% url 'course_enrollment' course.slug %}" class="btn btn-primary rounded-pill flex-grow-1 flex-sm-grow-0">
                             <i class="bi bi-journal-check me-2"></i>Enroll Now
                         </a>
                         {% else %}
-                        <button type="button" class="btn btn-secondary rounded-pill" disabled>
+                        <button type="button" class="btn btn-secondary rounded-pill flex-grow-1 flex-sm-grow-0" disabled>
                             <i class="bi bi-pause-circle me-2"></i>Enrollments Closed
                         </button>
                         {% endif %}
@@ -108,7 +119,7 @@
         </div>
 
         <!-- Course Overview Section -->
-        <div class="card border-0 shadow-sm rounded-4 p-4 mb-5">
+        <div class="card border-0 shadow-sm rounded-4 p-3 p-md-4 mb-5">
             <h4 class="fw-bold mb-3">Course Overview</h4>
             {% if course.description %}
             <p class="text-muted lh-lg">
@@ -157,7 +168,7 @@
                             
                             <p class="text-muted small mb-3 flex-grow-1">{{ related_course.short_description }}</p>
 
-                            <div class="d-flex justify-content-between align-items-center">
+                            <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
                                 {% if related_course.price %}
                                     {% if related_course.discount_percentage > 0 %}
                                     <div>

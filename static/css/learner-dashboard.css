@@ -1,0 +1,40 @@
+.dashboard-section-heading {
+    gap: 1rem;
+}
+
+.dashboard-section-heading > div {
+    min-width: 0;
+}
+
+@media (max-width: 575.98px) {
+    .dashboard-section-heading {
+        align-items: flex-start !important;
+        flex-direction: column;
+    }
+
+    .dashboard-section-heading .btn {
+        align-self: flex-start;
+        white-space: normal;
+        text-align: left;
+    }
+
+    .modal-footer > * {
+        max-width: 100%;
+        white-space: normal;
+    }
+
+    .dashboard-portal-tabs .nav-link {
+        width: 100%;
+        text-align: left;
+        padding: 0.55rem 1rem !important;
+        font-size: 0.9rem;
+    }
+
+    .dashboard-portal-tabs .nav-item {
+        width: 100%;
+    }
+
+    .dashboard-banner-title {
+        font-size: 1.65rem !important;
+    }
+}

@@ -59,7 +59,8 @@
     padding: 2rem 1rem;
 }
 
-.hero-kicker {
+.hero-kicker,
+.hero-tag {
     display: inline-block;
     margin-bottom: 0.7rem;
     color: #d9e8ff;
@@ -69,16 +70,18 @@
     text-transform: uppercase;
 }
 
-.hero-title {
+.hero-title,
+.hero-content h1 {
     margin: 0;
     color: var(--hero-text);
-    font-size: clamp(2.4rem, 5vw, 4.2rem);
+    font-size: clamp(2.1rem, 5vw, 4.2rem);
     line-height: 1.08;
     font-weight: 800;
     text-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
 }
 
-.hero-description {
+.hero-description,
+.hero-content > p:not(.hero-tag) {
     margin: 1rem auto 0;
     max-width: 700px;
     color: var(--hero-muted);
@@ -86,8 +89,14 @@
     line-height: 1.65;
 }
 
-.hero-actions {
+.hero-actions,
+.hero-buttons {
     margin-top: 1.5rem;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: center;
+    gap: 0.85rem;
 }
 
 .btn.btn-primary,
@@ -199,40 +208,48 @@
 @media (max-width: 767.98px) {
 
     .hero-section {
-        height: 72vh;
-        min-height: 500px;
+        height: auto;
+        min-height: 460px;
+        max-height: none;
+        padding: 3rem 0;
     }
 
     .hero-content {
-        padding: 2rem 1rem;
+        padding: 1.5rem 1rem;
     }
 
-    .hero-kicker {
+    .hero-kicker,
+    .hero-tag {
         font-size: 0.72rem;
         letter-spacing: 0.1em;
         margin-bottom: 0.6rem;
     }
 
-    .hero-title {
-        font-size: clamp(2rem, 9vw, 3rem);
+    .hero-title,
+    .hero-content h1 {
+        font-size: clamp(1.85rem, 8.5vw, 2.85rem);
     }
 
-    .hero-description {
+    .hero-description,
+    .hero-content > p:not(.hero-tag) {
         max-width: 100%;
         font-size: 0.95rem;
         line-height: 1.55;
         margin-top: 0.9rem;
     }
 
-    .hero-actions {
+    .hero-actions,
+    .hero-buttons {
         flex-direction: column;
         align-items: center;
         gap: 0.7rem;
         margin-top: 1.3rem;
+        width: 100%;
     }
 
     .hero-btn-primary,
-    .hero-btn-outline_light {
+    .hero-btn-outline_light,
+    .hero-buttons .btn {
         width: min(100%, 270px);
     }
 }

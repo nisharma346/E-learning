@@ -1,0 +1,81 @@
+html,
+body {
+    overflow-x: clip;
+    max-width: 100%;
+}
+
+img,
+video,
+iframe {
+    max-width: 100%;
+}
+
+@media (max-width: 767.98px) {
+    .navbar-logo {
+        height: 46px;
+        max-width: 165px;
+    }
+
+    .brand-name {
+        font-size: 16px;
+    }
+
+    .global-header-breadcrumb {
+        max-width: 100%;
+        flex-wrap: wrap;
+        justify-content: center;
+        padding: 0.55rem 1rem;
+    }
+}
+
+@media (max-width: 575.98px) {
+    .navbar-container {
+        gap: 0.5rem;
+        padding-right: 0.75rem;
+        padding-left: 0.75rem;
+    }
+
+    .navbar-logo {
+        height: 42px;
+        max-width: 145px;
+    }
+
+    .brand-name {
+        font-size: 15px;
+    }
+
+    .global-header-label {
+        letter-spacing: 0.12rem;
+        font-size: 0.78rem;
+    }
+
+    .global-header-title {
+        font-size: 1.65rem;
+    }
+
+    .enquiry-modal .modal-header,
+    .enquiry-modal .modal-body {
+        padding-right: 1rem;
+        padding-left: 1rem;
+    }
+
+    .enquiry-modal .modal-header {
+        gap: 0.75rem;
+    }
+
+    .enquiry-modal .modal-title,
+    .enquiry-modal .modal-subtitle {
+        overflow-wrap: anywhere;
+    }
+}
+
+@media (max-width: 359.98px) {
+    .navbar-logo {
+        height: 38px;
+        max-width: 125px;
+    }
+
+    .brand-name {
+        font-size: 14px;
+    }
+}

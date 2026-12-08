@@ -328,7 +328,14 @@
 }
 
 .offcanvas .search-form {
+    min-width: 0;
+    width: 100%;
     max-width: 100%;
+}
+
+.offcanvas {
+    backdrop-filter: blur(12px);
+    max-width: 88vw;
 }
 
 .offcanvas .courses-mega-dropdown .dropdown-menu {
@@ -352,10 +359,6 @@
 
 .offcanvas .btn-register {
     border-radius: 999px;
-}
-
-.offcanvas {
-    backdrop-filter: blur(12px);
 }
 
 .offcanvas-header {
