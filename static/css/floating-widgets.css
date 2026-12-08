@@ -178,21 +178,21 @@
     }
 }
 
-@media (max-width: 1440px) {
+@media (max-width: 575.98px) {
+    body {
+        padding-bottom: 84px;
+    }
+
     .floating-enquire-btn {
-        position: static;
-        display: flex;
-        width: fit-content;
-        max-width: calc(100% - 2rem);
-        margin: 1.5rem auto 0.75rem;
+        bottom: 12px;
+        left: 12px;
     }
 
     .floating-contact-stack {
-        position: static;
+        bottom: 12px;
+        right: 12px;
         flex-direction: row;
-        width: 100%;
-        justify-content: center;
-        gap: 0.75rem;
-        margin-bottom: 1.5rem;
+        align-items: center;
+        gap: 8px;
     }
 }

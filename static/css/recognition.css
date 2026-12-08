@@ -35,15 +35,50 @@
     background: rgba(255, 255, 255, 0.02);
     display: grid;
     grid-template-columns: minmax(0, 18fr) minmax(0, 57fr) minmax(0, 25fr);
+    grid-template-rows: auto auto auto auto;
     gap: 18px;
-    align-items: center;
+    align-items: start;
     animation: fadeUp 0.8s ease both;
 }
 
 .recognition-left,
-.recognition-center,
-.recognition-right {
+.recognition-right,
+.recognition-title,
+.recognition-quote,
+.recognition-subtext,
+.recognition-founder {
     min-width: 0;
+}
+
+.recognition-left {
+    grid-column: 1;
+    grid-row: 1 / 5;
+}
+
+.recognition-title {
+    grid-column: 2;
+    grid-row: 1;
+}
+
+.recognition-quote {
+    grid-column: 2;
+    grid-row: 2;
+}
+
+.recognition-subtext {
+    grid-column: 2;
+    grid-row: 3;
+}
+
+.recognition-founder {
+    grid-column: 2;
+    grid-row: 4;
+}
+
+.recognition-right {
+    grid-column: 3;
+    grid-row: 1 / 5;
+    align-self: center;
 }
 
 .recognition-badge {
@@ -535,3 +570,103 @@
             width: 100%;
         }
     }
+
+/* Clean single-column recognition layout for small phones. */
+@media (max-width: 575.98px) {
+    .recognition-section {
+        padding: 1.25rem 0;
+    }
+
+    .recognition-section .container {
+        width: 100%;
+        max-width: 100%;
+        padding-right: 12px;
+        padding-left: 12px;
+    }
+
+    .recognition-banner {
+        width: 100%;
+        max-width: 100%;
+        margin: 0;
+        padding: 18px 16px;
+        display: flex;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 12px;
+        overflow: visible;
+        scroll-margin-top: 12px;
+        scroll-margin-bottom: 100px;
+    }
+
+    .recognition-title {
+        order: 1;
+        width: 100%;
+        font-size: 13px;
+        line-height: 1.45;
+        letter-spacing: 0.12em;
+        margin: 0;
+    }
+
+    .recognition-left {
+        order: 2;
+        width: 100%;
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+    }
+
+    .recognition-badge {
+        margin-bottom: 10px;
+    }
+
+    .recognition-logo {
+        margin-bottom: 8px;
+    }
+
+    .recognition-stars {
+        margin-bottom: 4px;
+        letter-spacing: 0.12em;
+    }
+
+    .recognition-small-text {
+        width: 100%;
+        font-size: 0.85rem;
+    }
+
+    .recognition-quote {
+        order: 3;
+        width: 100%;
+        font-size: 1rem;
+        line-height: 1.5;
+        margin: 0;
+    }
+
+    .recognition-subtext {
+        order: 4;
+        width: 100%;
+        font-size: 13px;
+        line-height: 1.5;
+        margin: 0;
+    }
+
+    .recognition-founder {
+        order: 5;
+        width: 100%;
+        margin: 0;
+    }
+
+    .recognition-right {
+        order: 6;
+        width: 100%;
+        margin: 2px 0 0;
+        justify-content: flex-start;
+    }
+
+    .recognition-btn {
+        width: 100%;
+        max-width: 100%;
+        min-width: 0;
+        padding: 0 18px;
+        white-space: normal;
+    }
+}
